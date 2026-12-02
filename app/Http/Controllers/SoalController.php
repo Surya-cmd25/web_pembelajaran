@@ -48,28 +48,46 @@ class SoalController extends Controller
             return redirect()->route('soal')->with('status', 'Level soal tidak tersedia.');
         }
 
-        $questions = McqQuestion::active()
-            ->when($level !== null, fn ($query) => $query->difficulty($level))
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get()
+        $key = self::examKey($level);
+        $limit = self::durationMinutes() * 60;
+        $exam = $request->session()->get($key);
+
+        // A reload continues the running exam (same questions, same clock) instead of restarting the timer.
+        if (! is_array($exam) || now()->timestamp - (int) $exam['started_at'] >= $limit) {
+            $exam = [
+                'started_at' => now()->timestamp,
+                'ids' => McqQuestion::active()
+                    ->when($level !== null, fn ($query) => $query->difficulty($level))
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->pluck('id')
+                    ->all(),
+            ];
+        }
+
+        $questions = self::examQuestions($exam['ids'])
             ->map(fn (McqQuestion $question) => [
                 'id' => $question->id,
+                'type' => $question->type,
                 'question' => $question->question,
-                'options' => $question->options,
+                'image_path' => $question->image_path,
+                'options' => $question->isEssay() ? [] : $question->options,
             ]);
 
         if ($questions->isEmpty()) {
+            $request->session()->forget($key);
+
             return redirect()
                 ->route('soal')
                 ->with('status', $level !== null ? 'Belum ada soal pada level ini.' : 'Belum ada soal tersedia.');
         }
 
-        $request->session()->put('mcq_started_at', now()->timestamp);
+        $request->session()->put($key, $exam);
 
         return view('soal-kerjakan', [
             'questions' => $questions,
-            'durationMinutes' => self::durationMinutes(),
+            'remainingSeconds' => max(0, $limit - (now()->timestamp - (int) $exam['started_at'])),
+            'examStartedAt' => (int) $exam['started_at'],
             'level' => $level,
         ]);
     }
@@ -83,22 +101,34 @@ class SoalController extends Controller
     {
         $validated = $request->validate([
             'answers' => ['nullable', 'array'],
-            'answers.*' => ['nullable', 'integer', 'min:0', 'max:3'],
+            // Option index (multiple choice) or free text (essay); checked per question type below.
+            'answers.*' => ['nullable', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_scalar($value) || mb_strlen((string) $value) > 5000) {
+                    $fail('Jawaban esai maksimal 5000 karakter.');
+                }
+            }],
             'level' => ['nullable', 'string', Rule::in(array_keys(McqQuestion::DIFFICULTIES))],
         ]);
 
         $level = $validated['level'] ?? null;
 
         $answers = collect($validated['answers'] ?? [])
+            ->map(fn ($value) => $value === null ? null : trim((string) $value))
             ->filter(fn ($value) => $value !== null && $value !== '');
 
-        $questions = McqQuestion::active()
-            ->when($level !== null, fn ($query) => $query->difficulty($level))
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+        $exam = $request->session()->get(self::examKey($level));
 
-        if ($answers->keys()->diff($questions->pluck('id'))->isNotEmpty()) {
+        // Score what the student was shown, so a teacher editing or hiding a question mid-exam cannot void the work.
+        $questions = is_array($exam)
+            ? self::examQuestions($exam['ids'])->keyBy('id')
+            : McqQuestion::active()
+                ->when($level !== null, fn ($query) => $query->difficulty($level))
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->keyBy('id');
+
+        if ($answers->keys()->diff($questions->keys())->isNotEmpty()) {
             return response()->json([
                 'message' => 'Jawaban tidak valid. Muat ulang halaman lalu coba lagi.',
             ], 422);
@@ -112,13 +142,32 @@ class SoalController extends Controller
         $score = 0;
 
         foreach ($questions as $question) {
-            $chosen = $answers->has($question->id) ? (int) $answers[$question->id] : null;
+            if ($question->isEssay()) {
+                $review[] = [
+                    'type' => 'esai',
+                    'question_id' => $question->id,
+                    'question' => $question->question,
+                    'image_path' => $question->image_path,
+                    'answer_text' => $answers->get($question->id),
+                    // Blank essays need no teacher review: they score 0 straight away.
+                    'essay_score' => $answers->has($question->id) ? null : 0,
+                    'explanation' => $question->explanation,
+                ];
+
+                continue;
+            }
+
+            // A non-index value (e.g. the question switched from essay to multiple choice) counts as unanswered.
+            $value = $answers->get($question->id);
+            $chosen = in_array($value, ['0', '1', '2', '3'], true) ? (int) $value : null;
             $isCorrect = $chosen === $question->correct_index;
             $score += $isCorrect ? 1 : 0;
 
             $review[] = [
+                'type' => 'pg',
                 'question_id' => $question->id,
                 'question' => $question->question,
+                'image_path' => $question->image_path,
                 'options' => $question->options,
                 'chosen_index' => $chosen,
                 'correct_index' => $question->correct_index,
@@ -127,9 +176,9 @@ class SoalController extends Controller
             ];
         }
 
-        $startedAt = $request->session()->pull('mcq_started_at');
-        $duration = $startedAt
-            ? min(max(now()->timestamp - (int) $startedAt, 0), 65535)
+        $request->session()->forget(self::examKey($level));
+        $duration = is_array($exam)
+            ? min(max(now()->timestamp - (int) $exam['started_at'], 0), 65535)
             : null;
 
         $attempt = DB::transaction(function () use ($request, $answers, $score, $review, $duration, $level) {
@@ -137,6 +186,7 @@ class SoalController extends Controller
                 'user_id' => $request->user()->id,
                 'score' => $score,
                 'total' => count($review),
+                'grade' => McqAttempt::gradeFor($review),
                 'difficulty' => $level,
                 'answers' => $answers->all(),
                 'duration_seconds' => $duration,
@@ -151,6 +201,7 @@ class SoalController extends Controller
         return response()->json([
             'score' => $score,
             'total' => count($review),
+            'grade' => $attempt->grade,
             'results' => $review,
             'redirect' => route('soal.hasil', $attempt),
         ]);
@@ -164,6 +215,29 @@ class SoalController extends Controller
         abort_unless($attempt->user_id === $request->user()->id, 404);
 
         return view('soal-hasil', ['attempt' => $attempt]);
+    }
+
+    /**
+     * Session key of the running exam; one per level so two open levels do not overwrite each other.
+     */
+    private static function examKey(?string $level): string
+    {
+        return 'mcq_exam.'.($level ?? 'semua');
+    }
+
+    /**
+     * The exam's questions in the order they were shown; deleted ones drop out.
+     *
+     * @param  list<int>  $ids
+     * @return Collection<int, McqQuestion>
+     */
+    private static function examQuestions(array $ids): Collection
+    {
+        $order = array_flip($ids);
+
+        return McqQuestion::whereIn('id', $ids)->get()
+            ->sortBy(fn (McqQuestion $question) => $order[$question->id])
+            ->values();
     }
 
     /**

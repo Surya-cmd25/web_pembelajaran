@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['question', 'difficulty', 'options', 'correct_index', 'explanation', 'sort_order', 'is_active'])]
+#[Fillable(['question', 'image_path', 'type', 'difficulty', 'options', 'correct_index', 'explanation', 'sort_order', 'is_active'])]
 class McqQuestion extends Model
 {
     /** @use HasFactory<McqQuestionFactory> */
@@ -29,6 +29,24 @@ class McqQuestion extends Model
         'sedang' => 'Sedang',
         'sulit' => 'Sulit',
     ];
+
+    /**
+     * Question types a teacher can choose, mapped to their label.
+     *
+     * @var array<string, string>
+     */
+    public const array TYPES = [
+        'pg' => 'Pilihan Ganda',
+        'esai' => 'Esai',
+    ];
+
+    /**
+     * Whether the student writes a free answer that the teacher grades.
+     */
+    public function isEssay(): bool
+    {
+        return $this->type === 'esai';
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Soal Pilihan Ganda" active="soal">
+<x-dashboard-layout title="Soal" active="soal">
     @php
         $levelStyles = [
             'mudah' => [
@@ -23,7 +23,7 @@
     @endphp
 
     <div>
-        <h2 class="text-2xl sm:text-[28px] font-extrabold text-gray-900 tracking-tight mt-1">Soal Pilihan Ganda</h2>
+        <h2 class="text-2xl sm:text-[28px] font-extrabold text-gray-900 tracking-tight mt-1">Soal Pilihan Ganda &amp; Esai</h2>
         <p class="text-xs sm:text-sm text-gray-500 mt-1">Pilih kartu level kesulitan untuk melihat keterangan soal, lalu mulai mengerjakan.</p>
     </div>
 
@@ -32,7 +32,7 @@
     @endif
 
     {{-- Kartu soal per level kesulitan --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div data-reveal class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
         @foreach ($levels as $value => $label)
             @php
                 $style = $levelStyles[$value] ?? [
@@ -69,7 +69,7 @@
                             <span class="font-bold text-blue-600">Buka →</span>
                         @else
                             <span class="font-semibold text-gray-400">Belum ada soal</span>
-                            <span class="font-bold text-gray-300">—</span>
+                            <span class="font-bold text-gray-300">-</span>
                         @endif
                     </div>
                 </div>
@@ -82,11 +82,20 @@
         <section class="bg-white rounded-3xl border border-gray-200/80 shadow-2xs p-5 sm:p-6">
             <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">Riwayat pengerjaan</h3>
             @foreach ($attempts as $attempt)
-                @php($pct = $attempt->total > 0 ? round($attempt->score / $attempt->total * 100) : 0)
+
                 <div class="flex items-center justify-between gap-3 py-3 border-b border-gray-100 last:border-0">
                     <div>
-                        <div class="flex items-center gap-2">
-                            <p class="text-sm font-bold text-gray-900">Nilai {{ $pct }} <span class="text-xs font-semibold text-gray-400">({{ $attempt->score }}/{{ $attempt->total }} benar)</span></p>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <p class="text-sm font-bold text-gray-900">
+                                @if ($attempt->isPending())
+                                    <span class="text-amber-700">Menunggu nilai esai</span>
+                                @else
+                                    Nilai {{ $attempt->grade }}
+                                @endif
+                                @if ($attempt->mcqTotal() > 0)
+                                    <span class="text-xs font-semibold text-gray-400">({{ $attempt->score }}/{{ $attempt->mcqTotal() }} PG benar)</span>
+                                @endif
+                            </p>
                             <x-difficulty-badge :level="$attempt->difficulty" />
                         </div>
                         <p class="text-[11px] text-gray-400">{{ $attempt->created_at->translatedFormat('d F Y, H:i') }}</p>
@@ -100,10 +109,10 @@
     @endif
 
     {{-- Popup keterangan --}}
-    <div id="soalModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div id="soalModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" data-motion-pop=":scope > .relative" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
         <div id="soalModalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
         <div class="relative w-full max-w-md bg-white rounded-3xl border border-gray-200 shadow-2xl p-6">
-            <button id="soalModalClose" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center" aria-label="Tutup">
+            <button id="soalModalClose" type="button" aria-label="Tutup keterangan soal" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white border border-gray-200 text-gray-500 hover:text-gray-800 flex items-center justify-center" aria-label="Tutup">
                 <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
             <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">Keterangan Soal</span>
@@ -146,11 +155,18 @@
                 const modalStart = document.getElementById('modalStart');
                 const modalEmpty = document.getElementById('modalEmpty');
 
-                const open = () => { modal.classList.remove('hidden'); document.body.classList.add('overflow-hidden'); };
-                const close = () => { modal.classList.add('hidden'); document.body.classList.remove('overflow-hidden'); };
+                let lastCard = null;
+                const open = () => { modal.classList.remove('hidden'); document.body.classList.add('overflow-hidden'); document.getElementById('soalModalClose').focus(); };
+                const close = () => {
+                    if (modal.classList.contains('hidden')) return;
+                    modal.classList.add('hidden');
+                    document.body.classList.remove('overflow-hidden');
+                    lastCard?.focus();
+                };
 
                 document.querySelectorAll('.levelCard').forEach((card) => {
                     card.addEventListener('click', () => {
+                        lastCard = card;
                         const count = Number(card.dataset.count);
                         modalTitle.textContent = `Soal ${card.dataset.label}`;
                         modalDesc.textContent = card.dataset.description;

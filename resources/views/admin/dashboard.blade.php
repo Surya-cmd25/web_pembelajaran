@@ -11,7 +11,7 @@
     @endif
 
     {{-- Stat cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div data-reveal class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -80,11 +80,17 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Rata-rata Soal PG</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-400">Rata-rata Nilai Soal</p>
                     <p class="text-2xl font-extrabold text-gray-900 leading-tight">{{ $avgMcq }}</p>
                 </div>
             </div>
-            <p class="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">Skor rata-rata soal pilihan ganda</p>
+            <p class="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">
+                @if ($pendingEssays > 0)
+                    <a href="{{ route('admin.penilaian-esai') }}" class="font-bold text-amber-700 hover:text-amber-800">{{ $pendingEssays }} pengerjaan menunggu penilaian esai →</a>
+                @else
+                    Nilai akhir rata-rata soal PG &amp; esai
+                @endif
+            </p>
         </div>
 
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5">
@@ -125,7 +131,7 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <div data-reveal class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {{-- Rekaman terbaru --}}
         <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-200/80 shadow-2xs p-5">
             <div class="flex items-center justify-between gap-3 mb-4">
@@ -144,7 +150,7 @@
                         <li class="py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-bold text-gray-900 truncate">{{ $recording->user->name ?? 'Siswa' }}</p>
-                                <p class="text-xs text-gray-500 truncate">{{ $recording->conceptCard->name ?? '—' }} · {{ $recording->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</p>
+                                <p class="text-xs text-gray-500 truncate">{{ $recording->conceptCard->name ?? '-' }} · {{ $recording->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</p>
                             </div>
                             @php
                                 $badgeClass = match ($recording->status) {

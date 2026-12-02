@@ -65,13 +65,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('pasangan-quiz', AdminQuizPairController::class)->except('show');
         Route::get('soal-pilihan-ganda/hasil', [AdminMcqController::class, 'results'])->name('soal-pilihan-ganda.hasil');
         Route::get('soal-pilihan-ganda/hasil/{attempt}', [AdminMcqController::class, 'showResult'])->name('soal-pilihan-ganda.hasil.show');
+        Route::get('penilaian-esai', [AdminMcqController::class, 'essayQueue'])->name('penilaian-esai');
+        Route::patch('soal-pilihan-ganda/hasil/{attempt}/nilai', [AdminMcqController::class, 'gradeEssays'])->name('soal-pilihan-ganda.hasil.nilai');
         Route::put('soal-pilihan-ganda/pengaturan', [AdminMcqController::class, 'updateSettings'])->name('soal-pilihan-ganda.pengaturan');
         Route::resource('soal-pilihan-ganda', AdminMcqController::class)->except('show');
 
         Route::get('hafalan', [AdminRecordingController::class, 'index'])->name('hafalan.index');
         Route::patch('hafalan/{recording}', [AdminRecordingController::class, 'update'])->name('hafalan.update');
 
-        Route::get('siswa', [AdminUserController::class, 'index'])->name('siswa.index');
+        Route::resource('siswa', AdminUserController::class)->only(['index', 'edit', 'update', 'destroy']);
 
         Route::get('ekspor/quiz', [AdminExportController::class, 'quiz'])->name('ekspor.quiz');
         Route::get('ekspor/soal', [AdminExportController::class, 'soal'])->name('ekspor.soal');

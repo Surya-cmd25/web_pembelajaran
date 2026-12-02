@@ -15,11 +15,11 @@
 @endphp
 
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} — SovNorm</title>
+    <title>{{ $title }} · SovNorm</title>
 
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@
                     <span class="text-xl font-extrabold text-[#0F172A] tracking-tight block">SovNorm</span>
                     <span class="text-[11px] font-medium text-gray-400 block -mt-0.5">Belajar Norma Sosial</span>
                 </div>
-                <button id="closeSidebarBtn" class="lg:hidden ml-auto p-1.5 text-gray-400 hover:text-gray-700">
+                <button id="closeSidebarBtn" type="button" aria-label="Tutup menu navigasi" class="lg:hidden ml-auto p-2.5 text-gray-400 hover:text-gray-700">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -97,7 +97,7 @@
                     <svg class="w-5 h-5 shrink-0 {{ $navIconClass('soal') }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
-                    <span>Soal Pilihan Ganda</span>
+                    <span>Soal PG &amp; Esai</span>
                 </a>
 
                 <a href="{{ route('puzzle') }}" class="flex items-center gap-3.5 px-4 py-3 rounded-xl transition-all duration-200 {{ $navClass('puzzle') }}">
@@ -123,7 +123,7 @@
     </aside>
 
     <!-- Overlay for mobile sidebar -->
-    <div id="sidebarOverlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden backdrop-blur-xs"></div>
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
 
     <!-- ============================================================== -->
     <!-- MAIN CONTENT WRAPPER (KANAN SIDEBAR)                           -->
@@ -132,13 +132,13 @@
 
         <!-- Top Header Bar -->
         <header class="app-header h-20 bg-white/90 backdrop-blur-md border-b border-gray-200/70 px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
-            <div class="flex items-center gap-3">
-                <button id="openSidebarBtn" class="lg:hidden p-2 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 focus:outline-none">
+            <div class="flex items-center gap-3 min-w-0">
+                <button id="openSidebarBtn" class="lg:hidden p-2.5 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="sidebar">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
-                <h1 class="title-enter text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">
+                <h1 class="title-enter min-w-0 truncate text-lg sm:text-2xl font-bold text-[#0F172A] tracking-tight">
                     @if ($active === 'beranda')
-                        Selamat datang, {{ $firstName }}! 👋
+                        Selamat datang, {{ $firstName }}
                     @else
                         {{ $title }}
                     @endif
@@ -146,33 +146,9 @@
             </div>
 
             <div class="flex items-center gap-3 sm:gap-4">
-                <!-- Notification Bell -->
-                <div class="relative">
-                    <button id="notifBellBtn" class="w-10 h-10 rounded-full border border-gray-200/80 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-500 hover:text-gray-800 transition-colors relative shadow-2xs">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                        </svg>
-                        <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-                    </button>
-
-                    <div id="notifMenu" class="hidden absolute right-0 mt-2 w-80 bg-white rounded-2xl border border-gray-200 shadow-xl py-3 z-50 text-xs">
-                        <div class="px-4 py-2 border-b border-gray-100 flex items-center justify-between">
-                            <span class="font-bold text-gray-700">Aktivitas Baru</span>
-                            <span class="text-[11px] text-blue-600 font-semibold cursor-pointer">Tandai Dibaca</span>
-                        </div>
-                        <div class="p-3.5 hover:bg-slate-50 transition-colors flex items-start gap-3">
-                            <span class="w-2 h-2 rounded-full bg-blue-600 mt-1.5 shrink-0"></span>
-                            <div>
-                                <p class="font-bold text-gray-900">Quiz Mencocokkan Siap Dimainkan!</p>
-                                <p class="text-gray-500 mt-0.5">Uji pemahaman 3 pasangan norma sosial pada ronde berikutnya.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 <!-- User Profile Pill -->
                 <div class="relative">
-                    <button id="userMenuBtn" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border border-gray-200/90 bg-white hover:border-gray-300 shadow-2xs transition-all">
+                    <button id="userMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu" class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full border border-gray-200/90 bg-white hover:border-gray-300 shadow-2xs transition-all">
                         <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
                             {{ $avatarInitials }}
                         </div>
@@ -180,7 +156,7 @@
                         <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </button>
 
-                    <div id="userMenu" class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-gray-200 shadow-xl py-2 z-50 text-xs">
+                    <div id="userMenu" data-motion-pop class="hidden origin-top-right absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-gray-200 shadow-xl py-2 z-50 text-xs">
                         <div class="px-4 py-2 border-b border-gray-100">
                             <p class="font-bold text-gray-900">{{ $user->name }}</p>
                             <p class="text-gray-400">{{ $user->email }}</p>
@@ -217,7 +193,7 @@
             {{ $slot }}
         </main>
 
-        <footer class="p-4 sm:p-7 pt-0 text-center text-xs text-gray-400 font-medium">
+        <footer class="p-4 sm:p-7 pt-0 text-center text-xs text-gray-500 font-medium">
             <div class="bg-white rounded-2xl border border-gray-200/80 p-4 shadow-2xs">
                 © 2026 SovNorm. Media Pembelajaran Interaktif Nilai &amp; Norma Sosial.
             </div>

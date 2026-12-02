@@ -52,4 +52,48 @@ class StudentPagesTest extends TestCase
             ->assertSee('Materi Terbit')
             ->assertDontSee('Materi Draft');
     }
+
+    public function test_materi_body_from_the_form_keeps_paragraphs_and_lists(): void
+    {
+        // Browsers submit textareas with CRLF line breaks.
+        $materi = Materi::factory()->create([
+            'is_published' => true,
+            'body' => "Jenis norma:\r\n1. Norma agama\r\n2. Norma hukum\r\n\r\nParagraf penutup.",
+        ]);
+
+        $html = $this->actingAs(User::factory()->create())
+            ->get(route('materi.show', $materi->slug))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('<ol', $html);
+        $this->assertMatchesRegularExpression('/<p>\s*Jenis norma:\s*<\/p>/', $html);
+        $this->assertMatchesRegularExpression('/<p>\s*Paragraf penutup.\s*<\/p>/', $html);
+    }
+
+    public function test_materi_body_renders_bold_and_italic_but_escapes_html(): void
+    {
+        $materi = Materi::factory()->create([
+            'is_published' => true,
+            'body' => "Norma **hukum** bersifat *memaksa*.\r\n- Sanksi **tegas**\r\n<script>alert(1)</script> [klik](javascript:alert(1))",
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('materi.show', $materi->slug))
+            ->assertOk()
+            ->assertSee('<strong>hukum</strong>', false)
+            ->assertSee('<em>memaksa</em>', false)
+            ->assertSee('<strong>tegas</strong>', false)
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertDontSee('javascript:', false);
+    }
+
+    public function test_materi_form_has_bold_and_italic_toolbar(): void
+    {
+        $this->actingAs(User::factory()->guru()->create())
+            ->get(route('admin.materi.create'))
+            ->assertOk()
+            ->assertSee('data-format="**"', false)
+            ->assertSee('data-format="*"', false);
+    }
 }

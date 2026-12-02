@@ -10,6 +10,7 @@ use App\Models\McqQuestion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -53,6 +54,7 @@ class McqController extends Controller
         return view('admin.soal-pilihan-ganda.create', [
             'nextSortOrder' => (int) McqQuestion::max('sort_order') + 1,
             'levels' => McqQuestion::DIFFICULTIES,
+            'types' => McqQuestion::TYPES,
             'defaultDifficulty' => McqQuestion::DEFAULT_DIFFICULTY,
         ]);
     }
@@ -65,11 +67,15 @@ class McqController extends Controller
         $validated = $this->validateQuestion($request);
         $validated['is_active'] = $request->boolean('is_active');
 
+        if ($request->hasFile('image')) {
+            $validated['image_path'] = $request->file('image')->store('soal', 'public');
+        }
+
         McqQuestion::create($validated);
 
         return redirect()
             ->route('admin.soal-pilihan-ganda.index')
-            ->with('status', 'Soal pilihan ganda berhasil ditambahkan.');
+            ->with('status', 'Soal berhasil ditambahkan.');
     }
 
     /**
@@ -80,6 +86,7 @@ class McqController extends Controller
         return view('admin.soal-pilihan-ganda.edit', [
             'question' => $soal_pilihan_ganda,
             'levels' => McqQuestion::DIFFICULTIES,
+            'types' => McqQuestion::TYPES,
             'defaultDifficulty' => McqQuestion::DEFAULT_DIFFICULTY,
         ]);
     }
@@ -92,11 +99,19 @@ class McqController extends Controller
         $validated = $this->validateQuestion($request);
         $validated['is_active'] = $request->boolean('is_active');
 
+        if ($request->hasFile('image')) {
+            $this->deleteImage($soal_pilihan_ganda);
+            $validated['image_path'] = $request->file('image')->store('soal', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteImage($soal_pilihan_ganda);
+            $validated['image_path'] = null;
+        }
+
         $soal_pilihan_ganda->update($validated);
 
         return redirect()
             ->route('admin.soal-pilihan-ganda.index')
-            ->with('status', 'Soal pilihan ganda berhasil diperbarui.');
+            ->with('status', 'Soal berhasil diperbarui.');
     }
 
     /**
@@ -104,11 +119,12 @@ class McqController extends Controller
      */
     public function destroy(McqQuestion $soal_pilihan_ganda): RedirectResponse
     {
+        $this->deleteImage($soal_pilihan_ganda);
         $soal_pilihan_ganda->delete();
 
         return redirect()
             ->route('admin.soal-pilihan-ganda.index')
-            ->with('status', 'Soal pilihan ganda berhasil dihapus.');
+            ->with('status', 'Soal berhasil dihapus.');
     }
 
     /**
@@ -144,6 +160,51 @@ class McqController extends Controller
     }
 
     /**
+     * Queue of attempts whose essay answers still wait for a score, oldest first.
+     */
+    public function essayQueue(): View
+    {
+        return view('admin.penilaian-esai.index', [
+            'attempts' => McqAttempt::with('user:id,name,email')
+                ->whereNull('grade')
+                ->oldest()
+                ->paginate(10),
+        ]);
+    }
+
+    /**
+     * Store the teacher's 0-100 score for each essay answer and recompute the final grade.
+     */
+    public function gradeEssays(Request $request, McqAttempt $attempt): RedirectResponse
+    {
+        $validated = $request->validate([
+            'essay_scores' => ['required', 'array'],
+            'essay_scores.*' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ], [
+            'essay_scores.*.integer' => 'Nilai esai harus bilangan bulat 0–100.',
+            'essay_scores.*.min' => 'Nilai esai minimal 0.',
+            'essay_scores.*.max' => 'Nilai esai maksimal 100.',
+        ]);
+
+        $review = $attempt->review ?? [];
+
+        foreach ($validated['essay_scores'] as $index => $score) {
+            if (isset($review[$index]) && ($review[$index]['type'] ?? 'pg') === 'esai' && $score !== null) {
+                $review[$index]['essay_score'] = (int) $score;
+            }
+        }
+
+        $attempt->update([
+            'review' => $review,
+            'grade' => McqAttempt::gradeFor($review),
+        ]);
+
+        return back()->with('status', $attempt->isPending()
+            ? 'Nilai tersimpan. Masih ada esai yang belum dinilai.'
+            : 'Nilai esai tersimpan. Nilai akhir: '.$attempt->grade.'.');
+    }
+
+    /**
      * Save the description and working time shown to students.
      */
     public function updateSettings(Request $request): RedirectResponse
@@ -166,15 +227,43 @@ class McqController extends Controller
      */
     private function validateQuestion(Request $request): array
     {
-        return $request->validate([
+        $request->mergeIfMissing(['type' => 'pg']);
+
+        $validated = $request->validate([
             'question' => ['required', 'string', 'max:1000'],
+            'type' => ['required', Rule::in(array_keys(McqQuestion::TYPES))],
             'difficulty' => ['required', Rule::in(array_keys(McqQuestion::DIFFICULTIES))],
-            'options' => ['required', 'array', 'size:4'],
-            'options.*' => ['required', 'string', 'max:500'],
-            'correct_index' => ['required', 'integer', 'in:0,1,2,3'],
+            'options' => ['exclude_unless:type,pg', 'required', 'array', 'size:4'],
+            'options.*' => ['exclude_unless:type,pg', 'required', 'string', 'max:500'],
+            'correct_index' => ['exclude_unless:type,pg', 'required', 'integer', 'in:0,1,2,3'],
             'explanation' => ['nullable', 'string', 'max:1000'],
             'sort_order' => ['required', 'integer', 'min:1', 'max:100'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ], [
+            'image.image' => 'File harus berupa gambar.',
+            'image.mimes' => 'Gambar harus berformat JPG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran gambar maksimal 3 MB.',
         ]);
+
+        unset($validated['image']);
+
+        // Essays have no options; clear them when a multiple-choice question is switched to essay.
+        if ($validated['type'] === 'esai') {
+            $validated['options'] = null;
+            $validated['correct_index'] = null;
+        }
+
+        return $validated;
+    }
+
+    /**
+     * Remove the question's picture from storage, if it has one.
+     */
+    private function deleteImage(McqQuestion $question): void
+    {
+        if ($question->image_path) {
+            Storage::disk('public')->delete($question->image_path);
+        }
     }
 
     /**

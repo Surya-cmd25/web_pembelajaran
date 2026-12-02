@@ -62,7 +62,7 @@
 
                     <div id="previewBox" class="mt-4 rounded-2xl bg-blue-50/70 border border-blue-100 p-4">
                         <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-2">Gambar Acuan</h4>
-                        <img id="previewImg" src="" alt="Gambar acuan puzzle" class="w-full max-h-40 object-contain rounded-xl bg-white border border-blue-100">
+                        <img id="previewImg" alt="Gambar acuan puzzle" class="w-full max-h-40 object-contain rounded-xl bg-white border border-blue-100">
                     </div>
                     <div class="mt-3 rounded-2xl bg-slate-50 border border-slate-200 p-4">
                         <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-gray-500 mb-1.5">Aturan Level</h4>
@@ -73,10 +73,10 @@
         </section>
 
         {{-- Completion panel --}}
-        <section id="revealPanel" class="hidden bg-white rounded-3xl border border-blue-200 shadow-lg overflow-hidden">
+        <section id="revealPanel" class="scroll-mt-24 hidden bg-white rounded-3xl border border-blue-200 shadow-lg overflow-hidden">
             <div class="grid grid-cols-1 md:grid-cols-2">
                 <div class="relative bg-slate-100 min-h-[260px]">
-                    <img id="revealPortrait" src="" alt="Gambar puzzle selesai" class="absolute inset-0 w-full h-full object-cover">
+                    <img id="revealPortrait" alt="Gambar puzzle selesai" class="absolute inset-0 w-full h-full object-cover">
                     <span class="absolute top-4 left-4 px-3 py-1 rounded-lg bg-emerald-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-lg">
                         Puzzle Selesai ✓
                     </span>
@@ -386,11 +386,12 @@
                             const [name] = DIFFICULTY[l.level] || ['Level', ''];
                             const btn = document.createElement('button');
                             btn.type = 'button';
+                            btn.setAttribute('aria-pressed', String(active));
                             btn.className = `text-left px-4 py-3 rounded-2xl border transition-all ${active ? 'border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-500/25' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'}`;
                             btn.innerHTML = `
                                 <span class="flex items-center justify-between gap-2">
                                     <span class="text-xs font-extrabold uppercase tracking-wider">Level ${l.level}</span>
-                                    <span class="${done ? (active ? 'text-emerald-300' : 'text-emerald-500') : 'opacity-0'} text-sm font-extrabold">✓</span>
+                                    <span class="${done ? (active ? 'text-emerald-300' : 'text-emerald-500') : 'opacity-0'} text-sm font-extrabold" ${done ? 'aria-label="Selesai"' : 'aria-hidden="true"'}>✓</span>
                                 </span>
                                 <span class="block text-sm font-bold mt-1">${name}</span>
                                 <span class="block text-[11px] mt-0.5 ${active ? 'text-blue-100' : 'text-gray-400'}">${l.cols}×${l.rows} · ${l.cols * l.rows} keping · ${fmt(l.time_limit)}${best}</span>`;
@@ -427,7 +428,7 @@
                         levelRules.innerHTML = [
                             `Susun ${total} keping (${cfg.cols} kolom × ${cfg.rows} baris).`,
                             `Batas waktu ${fmt(cfg.time_limit)}.`,
-                            strict ? 'Keping yang salah tempat otomatis kembali ke baki.' : 'Keping boleh ditaruh di mana saja — kamu harus menilai sendiri letak yang benar.',
+                            strict ? 'Keping yang salah tempat otomatis kembali ke baki.' : 'Keping boleh ditaruh di mana saja, kamu harus menilai sendiri letak yang benar.',
                             showNumbers ? 'Nomor kotak ditampilkan sebagai petunjuk.' : 'Tidak ada nomor petunjuk di kotak.',
                             cfg.level <= 2 ? 'Gambar acuan ditampilkan.' : 'Gambar acuan disembunyikan.',
                         ].map((t) => `<li>• ${t}</li>`).join('');

@@ -42,7 +42,7 @@
 
                 @if ($materi->audio_path)
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-semibold">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         Audio Tersedia
                     </span>
                 @endif
@@ -57,9 +57,8 @@
                 @if ($materi->image_path)
                     <img src="{{ asset('storage/'.$materi->image_path) }}" alt="{{ $materi->title }}" class="w-full max-h-72 object-cover rounded-2xl border border-gray-200/80">
                 @endif
-                @foreach (explode("\n\n", $materi->body) as $paragraph)
-                    <p>{{ $paragraph }}</p>
-                @endforeach
+                <x-formatted-text :text="$materi->body" spacing="space-y-3.5" />
+
             </div>
 
             <!-- Kanan: Green Card "PESAN INTI" -->
@@ -113,41 +112,41 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
                 </span>
                 <span class="text-xs font-semibold text-gray-500">
-                    Audio belum tersedia — guru sedang menyiapkan narasi
+                    Audio belum tersedia, guru sedang menyiapkan narasi
                 </span>
             </div>
         @endif
 
         <!-- Row 4: Bottom Navigation (Sebelumnya & Lanjut) -->
-        <div class="pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
+        <div class="pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
 
             <!-- Tombol Sebelumnya -->
             @if ($prev)
-                <a href="{{ route('materi.show', $prev->slug) }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-2xs">
+                <a href="{{ route('materi.show', $prev->slug) }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl shrink-0 border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-2xs">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                     <span>Sebelumnya</span>
                 </a>
             @else
-                <button disabled class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200/60 bg-gray-50 text-gray-300 font-semibold text-xs cursor-not-allowed">
+                <button disabled class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl shrink-0 border border-gray-200/60 bg-gray-50 text-gray-300 font-semibold text-xs cursor-not-allowed">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
                     <span>Sebelumnya</span>
                 </button>
             @endif
 
             <!-- Indikator Posisi -->
-            <span class="text-xs text-gray-400 font-medium">
+            <span class="order-first w-full text-center sm:order-none sm:w-auto text-xs text-gray-400 font-medium whitespace-nowrap">
                 Materi {{ $currentIndex + 1 }} dari {{ $siblings->count() }}
             </span>
 
             <!-- Tombol Lanjut -->
             @if ($next)
-                <a href="{{ route('materi.show', $next->slug) }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all duration-200">
-                    <span>Lanjut ke materi berikutnya →</span>
+                <a href="{{ route('materi.show', $next->slug) }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all duration-200">
+                    <span>Lanjut<span class="hidden sm:inline"> ke materi berikutnya</span></span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                 </a>
             @else
-                <button disabled class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gray-100 text-gray-400 font-bold text-xs cursor-not-allowed">
-                    <span>Lanjut ke materi berikutnya →</span>
+                <button disabled class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl shrink-0 bg-gray-100 text-gray-400 font-bold text-xs cursor-not-allowed">
+                    <span>Lanjut<span class="hidden sm:inline"> ke materi berikutnya</span></span>
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                 </button>
             @endif

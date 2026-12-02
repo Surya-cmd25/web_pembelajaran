@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SovNorm — Media Pembelajaran Sosiologi Interaktif</title>
+    <title>SovNorm · Media Pembelajaran Sosiologi Interaktif</title>
     
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,11 +23,9 @@
     <header class="sticky top-0 z-50 bg-[#F8FAFC]/95 backdrop-blur-md border-b border-gray-200/70 transition-all duration-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
             <!-- Brand Logo (Only logo icon on mobile, with text on larger screens) -->
-            <a href="#" class="flex items-center gap-3 group shrink-0">
+            <a href="{{ route('home') }}" class="flex items-center gap-3 group shrink-0" aria-label="SovNorm, halaman utama">
                 <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-[#1D4ED8] to-[#2563EB] flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform duration-200 shrink-0">
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2a9 9 0 0 0-9 9c0 3.6 2.1 6.7 5.2 8.1.5.1.7-.2.7-.5v-2c0-.6.2-1.1.6-1.5-3.3-.4-4.8-2.2-4.8-4.7 0-1.2.5-2.2 1.3-3-.1-.3-.5-1.5.1-3 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.5.2 2.7.1 3 .8.8 1.3 1.8 1.3 3 0 2.5-1.5 4.3-4.8 4.7.4.4.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9 9 0 0 0 12 2z"/>
-                    </svg>
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
                 </div>
                 <div class="hidden sm:block">
                     <span class="text-xl font-bold tracking-tight text-gray-900 flex items-center gap-1.5">
@@ -62,12 +60,6 @@
                     <span class="nav-text font-normal text-slate-500 hover:text-gray-900 tracking-tight transition-colors">Zona Latihan</span>
                     <span class="nav-indicator opacity-0 h-[3px] w-full bg-[#2563EB] rounded-full mt-1.5 transition-all duration-200"></span>
                 </a>
-
-                <!-- Ulasan -->
-                <a href="#ulasan" data-nav="ulasan" class="nav-item group relative inline-flex flex-col py-1 cursor-pointer transition-colors">
-                    <span class="nav-text font-normal text-slate-500 hover:text-gray-900 tracking-tight transition-colors">Ulasan</span>
-                    <span class="nav-indicator opacity-0 h-[3px] w-full bg-[#2563EB] rounded-full mt-1.5 transition-all duration-200"></span>
-                </a>
             </nav>
 
             <!-- Right Actions -->
@@ -90,7 +82,7 @@
                 @endauth
 
                 <!-- Mobile Menu Button -->
-                <button id="mobileMenuToggle" class="md:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none" aria-label="Buka Menu">
+                <button id="mobileMenuToggle" class="md:hidden p-2 text-gray-600 hover:text-gray-900 focus:outline-none" aria-label="Buka Menu" aria-expanded="false" aria-controls="mobileMenu">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
@@ -99,13 +91,12 @@
         </div>
 
         <!-- Mobile Navigation Drawer -->
-        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-200 bg-white/98 backdrop-blur-md px-6 py-5 space-y-4 shadow-xl">
+        <div id="mobileMenu" data-motion-pop class="hidden md:hidden border-t border-gray-200 bg-white/98 backdrop-blur-md px-6 py-5 space-y-4 shadow-xl">
             <div class="space-y-3 pb-3 border-b border-gray-100">
                 <a href="#materi-audio" data-nav="materi-audio" class="mobile-nav-item block font-bold text-[#2563EB] text-base py-1">Materi Audio</a>
                 <a href="#setor-hafalan" data-nav="setor-hafalan" class="mobile-nav-item block font-medium text-gray-700 hover:text-[#2563EB] text-base py-1">Setor Hafalan</a>
                 <a href="#galeri-norma" data-nav="galeri-norma" class="mobile-nav-item block font-medium text-gray-700 hover:text-[#2563EB] text-base py-1">Galeri Norma</a>
                 <a href="#zona-latihan" data-nav="zona-latihan" class="mobile-nav-item block font-medium text-gray-700 hover:text-[#2563EB] text-base py-1">Zona Latihan</a>
-                <a href="#ulasan" data-nav="ulasan" class="mobile-nav-item block font-medium text-gray-700 hover:text-[#2563EB] text-base py-1">Ulasan</a>
                 @auth
                     <a href="{{ auth()->user()->isGuru() ? route('admin.dashboard') : route('beranda') }}" class="block font-bold text-[#2563EB] text-base py-1">Buka Dashboard</a>
                 @else
@@ -116,18 +107,12 @@
         </div>
     </header>
 
+    <main>
+
     <!-- ============================================================== -->
     <!-- HERO SECTION                                                   -->
     <!-- ============================================================== -->
     <section class="relative pt-12 pb-20 lg:pt-16 lg:pb-28 overflow-hidden">
-        <!-- Subtle background doodle & star top-right -->
-        <div class="absolute top-6 right-10 lg:right-32 pointer-events-none opacity-40 select-none">
-            <svg class="w-44 h-44 text-[#0F172A]" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.8">
-                <!-- Abstract contour of face/listening ear -->
-                <path d="M40 80 C 60 40, 140 30, 160 80 C 180 130, 130 180, 80 160 C 50 150, 45 110, 65 95 C 80 85, 95 105, 90 120" stroke-linecap="round"/>
-            </svg>
-            <div class="absolute top-2 right-4 text-amber-500 animate-pulse text-2xl font-bold">✦</div>
-        </div>
 
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
@@ -185,17 +170,8 @@
                         <!-- Card Header -->
                         <div class="flex items-center justify-between pb-4 border-b border-gray-100">
                             <div class="flex items-center gap-2">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#EF4444]"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]"></span>
-                                </div>
-                                <span class="text-xs font-bold text-gray-700 ml-2 tracking-wide">Lab Sosio-Interaktif</span>
+                                <span class="text-xs font-bold text-gray-700">Lab Sosio-Interaktif</span>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold border border-emerald-200/60">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                                Live Preview ↗
-                            </span>
                         </div>
 
                         <!-- Card Body: Inner Sub-cards -->
@@ -215,7 +191,7 @@
                                 <!-- Audio visualizer waveform bars -->
                                 <div class="flex items-center justify-between h-9 px-2 bg-white rounded-xl border border-gray-100">
                                     <div class="flex items-center gap-1.5 w-full justify-around">
-                                        <span class="w-1 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span class="w-1 h-3 rounded-full bg-emerald-500"></span>
                                         <span class="w-1 h-5 rounded-full bg-[#0F172A]"></span>
                                         <span class="w-1 h-6 rounded-full bg-[#2563EB]"></span>
                                         <span class="w-1 h-4 rounded-full bg-[#2563EB]"></span>
@@ -237,7 +213,6 @@
                                     <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 bg-blue-100/80 px-2 py-0.5 rounded">
                                         STUDI KASUS CEPAT
                                     </span>
-                                    <span class="text-amber-500 text-xs">💡</span>
                                 </div>
                                 <h4 class="text-sm font-bold text-gray-900 mb-1">Mengapa Antre Termasuk Norma?</h4>
                                 <p class="text-xs text-gray-600 leading-relaxed">
@@ -272,9 +247,6 @@
             <!-- Section Header -->
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
                 <div>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-800 text-xs font-semibold mb-3 border border-blue-200/50">
-                        <span>🎧</span> Ruang Suara &amp; Podcast Pembelajaran
-                    </span>
                     <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                         Ruang Materi Audio: Dengarkan Narasi Sosiologi yang <span class="text-[#2563EB]">Hidup</span>
                     </h2>
@@ -284,7 +256,7 @@
                 </div>
 
                 <a href="#galeri-norma" class="inline-flex items-center gap-1 text-xs font-bold text-gray-600 hover:text-[#0F172A] whitespace-nowrap">
-                    5 Modul Terstruktur ↗
+                    Lihat Empat Norma
                 </a>
             </div>
 
@@ -419,11 +391,10 @@
                         <div class="flex items-center justify-between mb-5">
                             <div class="flex items-center gap-2">
                                 <span class="relative flex h-2.5 w-2.5">
-                                    <span id="playerPulse" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                                     <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#2563EB]"></span>
                                 </span>
                                 <span class="text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
-                                    SEDANG MEMUTAR AUDIO
+                                    PRATINJAU PEMUTAR
                                 </span>
                             </div>
 
@@ -439,8 +410,7 @@
                                 Empat Jenis Norma: Agama, Kesusilaan, Kesopanan, &amp; Hukum
                             </h4>
                             <div class="flex items-center gap-2 mt-2 text-xs text-gray-600">
-                                <span class="w-4 h-4 rounded-full bg-blue-100 text-[#2563EB] flex items-center justify-center text-[10px]">👤</span>
-                                <span id="playerNarrator">Narator: Siti Rahmawati, M.Si</span>
+                                <span id="playerNarrator">Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.</span>
                             </div>
                         </div>
 
@@ -503,7 +473,7 @@
                         <div class="bg-amber-50/70 border border-amber-200/60 rounded-2xl p-4">
                             <div class="flex items-center justify-between text-xs mb-2">
                                 <div class="flex items-center gap-1.5 font-bold text-amber-900">
-                                    <span>📝</span> Ringkasan Transkrip
+                                    Ringkasan Transkrip
                                 </div>
                                 <span id="playerTranscriptMinute" class="text-amber-700/80 font-mono text-[11px]">Menit 04:10</span>
                             </div>
@@ -528,9 +498,6 @@
             
             <!-- Section Header -->
             <div class="mb-12">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold mb-3 border border-amber-200/60">
-                    <span>🎯</span> Metode Verbal Retrieval Practice
-                </span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                     Setor Hafalan: Pelajari kartu konsep, lalu rekam penjelasanmu dengan 
                     <span class="relative inline-block text-[#0F172A]">
@@ -551,7 +518,7 @@
                 <div class="lg:col-span-6 space-y-4">
                     <div class="flex items-center justify-between text-xs font-semibold text-gray-600 px-1">
                         <span class="flex items-center gap-1.5">
-                            <span>🎴</span> Klik Kartu Untuk Membalik (Depan / Belakang)
+                            Klik Kartu Untuk Membalik (Depan / Belakang)
                         </span>
                         <span id="flashcardIndexBadge" class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-mono">
                             Kartu 1 dari 3
@@ -583,9 +550,6 @@
 
                                 <div class="pt-6 border-t border-blue-800/80 flex items-center justify-between text-xs text-blue-300">
                                     <span>Klik untuk melihat kunci kata &amp; rubrik</span>
-                                    <span class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-                                        ↗
-                                    </span>
                                 </div>
                             </div>
 
@@ -617,7 +581,7 @@
                                 </div>
 
                                 <div class="pt-4 border-t border-gray-800 text-xs text-gray-400 flex items-center justify-between">
-                                    <span>Sudah paham? Coba rekam di simulator kanan 👉</span>
+                                    <span>Sudah paham? Coba rekam di simulator kanan</span>
                                 </div>
                             </div>
 
@@ -649,7 +613,7 @@
                         <div class="flex items-center justify-between mb-4 pb-4 border-b border-gray-100">
                             <div class="flex items-center gap-2.5">
                                 <span class="w-8 h-8 rounded-full bg-blue-100 text-[#2563EB] flex items-center justify-center text-sm">
-                                    🎙️
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
                                 </span>
                                 <div>
                                     <h4 class="text-sm font-bold text-gray-900">Simulator Setor Hafalan Suara</h4>
@@ -689,7 +653,7 @@
                             </button>
 
                             <button id="listenRecordingBtn" class="w-full sm:w-auto py-3 px-6 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium flex items-center justify-center gap-2 transition-colors">
-                                <span>🔊</span> Dengar Ulang
+                                Dengar Ulang
                             </button>
                         </div>
 
@@ -697,7 +661,7 @@
                         <div class="bg-blue-50/70 border border-blue-200/70 rounded-2xl p-4">
                             <div class="flex items-center justify-between text-xs mb-2">
                                 <span class="font-bold text-blue-900 flex items-center gap-1.5">
-                                    <span>✨</span> Evaluasi Guru &amp; Rubrik Kata Kunci
+                                    Evaluasi Guru &amp; Rubrik Kata Kunci
                                 </span>
                                 <span class="text-[11px] font-semibold text-blue-800 bg-blue-100 px-2 py-0.5 rounded-full bg-blue-200/50">
                                     Siap Dinilai
@@ -725,9 +689,6 @@
             <!-- Section Header -->
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
                 <div>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold mb-3 border border-amber-200/50">
-                        <span>📋</span> Matriks &amp; Analisis Komparatif
-                    </span>
                     <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                         Galeri Empat Norma: 
                         <span class="relative inline-block text-[#0F172A]">
@@ -741,10 +702,6 @@
                         Masyarakat hidup dengan 4 pilar aturan yang berbeda asal-usulnya. Pelajari peta perbandingan komprehensif berikut untuk memahami perbedaan daya ikat dan konsekuensinya.
                     </p>
                 </div>
-
-                <span class="inline-flex items-center gap-1 text-xs font-bold text-gray-600 whitespace-nowrap">
-                    4 Pilar Utama ↗
-                </span>
             </div>
 
             <!-- 4 Column Cards Grid -->
@@ -755,12 +712,7 @@
                     <div>
                         <!-- Card Top Bar: Icon + Edit icon -->
                         <div class="flex items-center justify-between mb-5">
-                            <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-lg">
-                                📖
-                            </div>
-                            <span class="text-gray-400 group-hover:text-gray-700 transition-colors">
-                                ↗
-                            </span>
+                            <x-norm-illustration slug="norma-agama" class="w-14 h-14" />
                         </div>
 
                         <!-- Badge -->
@@ -806,12 +758,7 @@
                     <div>
                         <!-- Card Top Bar: Icon + Edit icon -->
                         <div class="flex items-center justify-between mb-5">
-                            <div class="w-11 h-11 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center text-lg">
-                                🧡
-                            </div>
-                            <span class="text-gray-400 group-hover:text-gray-700 transition-colors">
-                                ↗
-                            </span>
+                            <x-norm-illustration slug="norma-kesusilaan" class="w-14 h-14" />
                         </div>
 
                         <!-- Badge -->
@@ -857,12 +804,7 @@
                     <div>
                         <!-- Card Top Bar: Icon + Edit icon -->
                         <div class="flex items-center justify-between mb-5">
-                            <div class="w-11 h-11 rounded-2xl bg-blue-100 text-blue-800 flex items-center justify-center text-lg">
-                                👥
-                            </div>
-                            <span class="text-gray-400 group-hover:text-gray-700 transition-colors">
-                                ↗
-                            </span>
+                            <x-norm-illustration slug="norma-kesopanan" class="w-14 h-14" />
                         </div>
 
                         <!-- Badge -->
@@ -908,12 +850,7 @@
                     <div>
                         <!-- Card Top Bar: Icon + Edit icon -->
                         <div class="flex items-center justify-between mb-5">
-                            <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center text-lg">
-                                ⚖️
-                            </div>
-                            <span class="text-gray-400 group-hover:text-gray-700 transition-colors">
-                                ↗
-                            </span>
+                            <x-norm-illustration slug="norma-hukum" class="w-14 h-14" />
                         </div>
 
                         <!-- Badge -->
@@ -967,9 +904,6 @@
             
             <!-- Section Header -->
             <div class="text-left mb-10">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-800 text-xs font-semibold mb-3 border border-blue-200/60">
-                    <span>🎮</span> Zona Gamifikasi &amp; Asesmen Formatif
-                </span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
                     Zona Latihan: Tiga Mode Belajar 
                     <span class="relative inline-block text-[#0F172A]">
@@ -990,10 +924,10 @@
                     <span>✓</span> Kuis Cepat Berwaktu
                 </button>
                 <button id="modeTab2" class="quiz-mode-tab px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-all">
-                    <span>📰</span> Analisis Kasus Viral
+                    Analisis Kasus Viral
                 </button>
                 <button id="modeTab3" class="quiz-mode-tab px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-all">
-                    <span>🧩</span> Puzzle Sorter Norma
+                    Puzzle Sorter Norma
                 </button>
             </div>
 
@@ -1013,7 +947,7 @@
 
                     <div class="flex items-center gap-4 text-xs font-mono font-bold">
                         <span class="flex items-center gap-1.5 text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
-                            ⏳ <span id="quizTimerText">00:25</span>
+                            <span class="sr-only">Sisa waktu</span><span id="quizTimerText">00:25</span>
                         </span>
                         <span class="flex items-center gap-1.5 text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/50">
                             Skor : <span id="quizScoreText">0</span>
@@ -1102,152 +1036,14 @@
 
         </div>
     </section>
-
-    <!-- ============================================================== -->
-    <!-- SECTION 5: ULASAN / TESTIMONI SISWA & GURU                     -->
-    <!-- ============================================================== -->
-    <section id="ulasan" class="py-20 lg:py-24 bg-white border-t border-b border-gray-200/60 scroll-mt-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <!-- Section Header -->
-            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
-                <div>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0F172A] tracking-tight">
-                        Apa Kata Para <span class="text-[#0F172A]">Guru &amp; Siswa</span> Kami?
-                    </h2>
-                    <p class="mt-3 text-base text-gray-600 max-w-2xl leading-relaxed">
-                        Kisah nyata guru dan siswa SMA yang mengalami peningkatan pemahaman sosiologi lewat narasi audio dan simulator SovNorm.
-                    </p>
-                </div>
-
-                <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 px-4 py-2 rounded-full text-xs font-bold text-amber-900">
-                    <span>⭐</span>
-                    <span>Nilai 4.9/5 dari 300+ Sekolah</span>
-                </div>
-            </div>
-
-            <!-- Testimonials Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                
-                <!-- Testimonial 1 -->
-                <div class="bg-[#F8FAFC] rounded-3xl p-7 border border-gray-200/80 flex flex-col justify-between hover:shadow-lg transition-shadow">
-                    <div>
-                        <!-- Header with avatar & name -->
-                        <div class="flex items-center gap-3.5 mb-4">
-                            <div class="w-11 h-11 rounded-full bg-blue-100 text-[#0F172A] font-bold text-sm flex items-center justify-center">
-                                BA
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-gray-900 leading-tight">Bambang Anshori, M.Pd</h4>
-                                <p class="text-[11px] text-gray-500">Guru Sosiologi SMAN 1 Yogyakarta</p>
-                            </div>
-                        </div>
-
-                        <!-- 5 Stars -->
-                        <div class="flex items-center gap-1 text-amber-400 text-xs mb-3.5">
-                            ★★★★★
-                        </div>
-
-                        <!-- Quote -->
-                        <p class="text-xs text-gray-600 leading-relaxed italic">
-                            "Metode audio SovNorm sangat membantu siswa saya mengaitkan teori Notonagoro dan Durkheim dengan fenomena nyata. Latihan setor hafalan membuat siswa aktif berargumen."
-                        </p>
-                    </div>
-
-                    <!-- Footer Verification Badge -->
-                    <div class="mt-6 pt-4 border-t border-gray-200/70 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                        <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                        Terverifikasi Guru Sosiologi
-                    </div>
-                </div>
-
-                <!-- Testimonial 2 -->
-                <div class="bg-[#F8FAFC] rounded-3xl p-7 border border-gray-200/80 flex flex-col justify-between hover:shadow-lg transition-shadow">
-                    <div>
-                        <!-- Header with avatar & name -->
-                        <div class="flex items-center gap-3.5 mb-4">
-                            <div class="w-11 h-11 rounded-full bg-blue-100 text-[#2563EB] font-bold text-sm flex items-center justify-center">
-                                ND
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-gray-900 leading-tight">Nadia Danastri</h4>
-                                <p class="text-[11px] text-gray-500">Siswi Kelas XI SMA Labschool</p>
-                            </div>
-                        </div>
-
-                        <!-- 5 Stars -->
-                        <div class="flex items-center gap-1 text-amber-400 text-xs mb-3.5">
-                            ★★★★★
-                        </div>
-
-                        <!-- Quote -->
-                        <p class="text-xs text-gray-600 leading-relaxed italic">
-                            "Sebelumnya belajar norma terasa teoritis dan membosankan. Begitu mencoba fitur podcast mini dan puzzle kartu, konsep sosiologi jadi nempel banget di kepala tanpa capek menghafal."
-                        </p>
-                    </div>
-
-                    <!-- Footer Verification Badge -->
-                    <div class="mt-6 pt-4 border-t border-gray-200/70 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                        <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                        Siswa Pengguna Aktif
-                    </div>
-                </div>
-
-                <!-- Testimonial 3 -->
-                <div class="bg-[#F8FAFC] rounded-3xl p-7 border border-gray-200/80 flex flex-col justify-between hover:shadow-lg transition-shadow">
-                    <div>
-                        <!-- Header with avatar & name -->
-                        <div class="flex items-center gap-3.5 mb-4">
-                            <div class="w-11 h-11 rounded-full bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center">
-                                RH
-                            </div>
-                            <div>
-                                <h4 class="text-sm font-bold text-gray-900 leading-tight">Rizky Hernanda, S.Sos</h4>
-                                <p class="text-[11px] text-gray-500">Pembina Olimpiade Sosiologi SMA</p>
-                            </div>
-                        </div>
-
-                        <!-- 5 Stars -->
-                        <div class="flex items-center gap-1 text-amber-400 text-xs mb-3.5">
-                            ★★★★★
-                        </div>
-
-                        <!-- Quote -->
-                        <p class="text-xs text-gray-600 leading-relaxed italic">
-                            "Rubrik evaluasi setor suara dan analisis studi kasus media sosialnya sangat selaras dengan AKM dan Kurikulum Merdeka. Media yang segar bagi pendidikan ilmu sosial."
-                        </p>
-                    </div>
-
-                    <!-- Footer Verification Badge -->
-                    <div class="mt-6 pt-4 border-t border-gray-200/70 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                        <svg class="w-3.5 h-3.5 text-emerald-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                        Instruktur OSN Sosiologi
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
-    </section>
-
     <!-- ============================================================== -->
     <!-- SECTION 6: CALL TO ACTION BANNER (KOMUNITAS SOSIOLOGI)        -->
     <!-- ============================================================== -->
     <section class="py-16 lg:py-20 bg-[#F8FAFC]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="relative bg-gradient-to-r from-[#1D4ED8] via-[#1E40AF] to-[#0F172A] rounded-3xl p-8 sm:p-12 lg:p-16 text-white overflow-hidden shadow-2xl">
-                
-                <!-- Watermark graphic on right side -->
-                <div class="absolute right-0 top-0 bottom-0 pointer-events-none opacity-10 flex items-center select-none">
-                    <span class="text-[180px] font-black tracking-tighter rotate-90 transform translate-x-12">
-                        GLYPH
-                    </span>
-                </div>
 
                 <div class="relative z-10 max-w-2xl space-y-6">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold backdrop-blur-sm border border-white/10">
-                        <span>👥</span> Komunitas Belajar Interaktif
-                    </span>
 
                     <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white">
                         Bergabung dengan Komunitas Belajar Sosiologi
@@ -1269,21 +1065,17 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 17L17 7M17 7H7M17 7v10"/></svg>
                             </a>
                         @endguest
-                        <a href="#panduan-sekolah" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium text-base border border-white/15 transition-all duration-200">
-                            Panduan Untuk Sekolah
-                        </a>
                     </div>
-                </div>
-
-                <!-- Subtle corner badge button -->
-                <div class="absolute top-6 right-6 hidden sm:block">
-                    <span class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white/70 hover:text-white transition-colors cursor-pointer">
-                        ↗
-                    </span>
                 </div>
             </div>
         </div>
     </section>
+    </main>
+
+    <footer class="border-t border-gray-200/70 py-8 text-center text-xs font-medium text-gray-500">
+        © 2026 SovNorm. Media Pembelajaran Interaktif Nilai &amp; Norma Sosial.
+    </footer>
+
 
     <!-- ============================================================== -->
     <!-- CLIENT INTERACTIVITY JAVASCRIPT                               -->
@@ -1299,8 +1091,7 @@
                 'materi-audio',
                 'setor-hafalan',
                 'galeri-norma',
-                'zona-latihan',
-                'ulasan'
+                'zona-latihan'
             ];
 
             let isManualScroll = false;
@@ -1358,10 +1149,7 @@
                         const headerOffset = 84;
                         const elementTop = targetSection.getBoundingClientRect().top + window.pageYOffset - headerOffset;
 
-                        window.scrollTo({
-                            top: elementTop,
-                            behavior: 'smooth'
-                        });
+                        window.lenis ? window.lenis.scrollTo(elementTop) : window.scrollTo({ top: elementTop, behavior: 'smooth' });
 
                         // Release manual lock after scroll animation finishes
                         scrollTimer = setTimeout(() => {
@@ -1385,10 +1173,7 @@
                         clearTimeout(scrollTimer);
                         const headerOffset = 84;
                         const elementTop = targetSection.getBoundingClientRect().top + window.pageYOffset - headerOffset;
-                        window.scrollTo({
-                            top: elementTop,
-                            behavior: 'smooth'
-                        });
+                        window.lenis ? window.lenis.scrollTo(elementTop) : window.scrollTo({ top: elementTop, behavior: 'smooth' });
                         scrollTimer = setTimeout(() => {
                             isManualScroll = false;
                         }, 800);
@@ -1409,10 +1194,7 @@
                         clearTimeout(scrollTimer);
                         const headerOffset = 84;
                         const elementTop = targetSection.getBoundingClientRect().top + window.pageYOffset - headerOffset;
-                        window.scrollTo({
-                            top: elementTop,
-                            behavior: 'smooth'
-                        });
+                        window.lenis ? window.lenis.scrollTo(elementTop) : window.scrollTo({ top: elementTop, behavior: 'smooth' });
                         scrollTimer = setTimeout(() => {
                             isManualScroll = false;
                         }, 800);
@@ -1449,7 +1231,8 @@
             const mobileMenu = document.getElementById('mobileMenu');
             if (mobileMenuBtn && mobileMenu) {
                 mobileMenuBtn.addEventListener('click', () => {
-                    mobileMenu.classList.toggle('hidden');
+                    const isOpen = mobileMenu.classList.toggle('hidden') === false;
+                    mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
                 });
             }
 
@@ -1460,7 +1243,7 @@
                 1: {
                     moduleNum: "Modul 1 • Dasar Sosiologi",
                     title: "Nilai Sosial: Konsepsi Keindahan, Moral, & Vital",
-                    narrator: "Narator: Tim Kurikulum Sosiologi SovNorm",
+                    narrator: "Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.",
                     duration: "08:45",
                     transcript: "“Nilai bukan sekadar apa yang disukai, melainkan anggapan dasar tentang apa yang benar, berharga, dan pantas dijadikan tolok ukur tindakan sosial dalam masyarakat...”",
                     minute: "Menit 03:20"
@@ -1468,7 +1251,7 @@
                 2: {
                     moduleNum: "Modul 2 • Aturan Kehidupan",
                     title: "Norma Sosial: Dari Interaksi Menjadi Kesepakatan",
-                    narrator: "Narator: Dr. Aris Munandar",
+                    narrator: "Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.",
                     duration: "10:12",
                     transcript: "“Norma adalah wujud konkret dari nilai-nilai sosial. Bila nilai adalah gagasan tentang yang baik, norma adalah petunjuk teknis bagaimana bertindak...”",
                     minute: "Menit 02:45"
@@ -1476,7 +1259,7 @@
                 3: {
                     moduleNum: "Modul 3 • Kenali Sumbernya",
                     title: "Empat Jenis Norma: Agama, Kesusilaan, Kesopanan, & Hukum",
-                    narrator: "Narator: Siti Rahmawati, M.Si",
+                    narrator: "Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.",
                     duration: "12:30",
                     transcript: "“Daya ikat norma berbeda menurut sumber legitimasi: dari sangsi batiniah kesusilaan hingga sangsi nyata aparatur hukum negara...”",
                     minute: "Menit 04:10"
@@ -1484,7 +1267,7 @@
                 4: {
                     moduleNum: "Modul 4 • Keteraturan Sosial",
                     title: "Fungsi dan Sanksi: Pencegah Anomie & Pengendali Sosial",
-                    narrator: "Narator: Prof. Hendarman",
+                    narrator: "Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.",
                     duration: "09:15",
                     transcript: "“Ketika norma melemah dan kehilangan daya ikat, masyarakat berada dalam risiko anomie: kondisi disorientasi moral yang memicu keresahan sosial...”",
                     minute: "Menit 01:50"
@@ -1492,7 +1275,7 @@
                 5: {
                     moduleNum: "Modul 5 • Sosiologi Masa Kini",
                     title: "Nilai & Norma Digital: Netiket, Cyberbullying, & Jejak Algoritma",
-                    narrator: "Narator: Tim Sosiologi Digital SovNorm",
+                    narrator: "Contoh tampilan. Audio asli ada di Ruang Materi setelah masuk.",
                     duration: "11:20",
                     transcript: "“Di dunia maya, norma tidak serta-merta lenyap; netiket menjadi kesepakatan etika baru dalam menavigasi interaksi di ruang digital...”",
                     minute: "Menit 05:00"
@@ -1603,7 +1386,6 @@
                 isPlaying = true;
                 pauseIcon.classList.remove('hidden');
                 playIcon.classList.add('hidden');
-                playerPulse.classList.add('animate-ping');
                 playSoundBeep(520, 0.12);
             }
 
@@ -1624,12 +1406,10 @@
                 if (isPlaying) {
                     pauseIcon.classList.remove('hidden');
                     playIcon.classList.add('hidden');
-                    playerPulse.classList.add('animate-ping');
                     playSoundBeep(440, 0.1);
                 } else {
                     pauseIcon.classList.add('hidden');
                     playIcon.classList.remove('hidden');
-                    playerPulse.classList.remove('animate-ping');
                     playSoundBeep(330, 0.1);
                 }
             });
@@ -1663,7 +1443,7 @@
                     b.addEventListener('click', () => {
                         const target = document.getElementById('materi-audio');
                         if (target) {
-                            target.scrollIntoView({ behavior: 'smooth' });
+                            window.lenis ? window.lenis.scrollTo(target, { offset: -80 }) : target.scrollIntoView({ behavior: 'smooth' });
                             setActiveModule(1);
                         }
                     });
@@ -1814,7 +1594,7 @@
                 recordBtnLabel.textContent = "Mulai Rekam Penjelasan";
                 startRecordingBtn.classList.add('bg-[#2563EB]', 'hover:bg-[#1D4ED8]');
                 startRecordingBtn.classList.remove('bg-rose-600', 'hover:bg-rose-700');
-                recordingStatusText.innerHTML = "<span class='text-emerald-700 font-bold'>✓ Rekaman Tersimpan!</span> AI Evaluasi: Pemahaman konsep 94% sesuai rubrik sosiologi.";
+                recordingStatusText.innerHTML = "<span class='text-emerald-700 font-bold'>✓ Rekaman Tersimpan!</span> Ini simulasi. Rekaman sungguhan dikirim ke guru lewat menu Setor Hafalan.";
                 const spans = recordingWaveform.querySelectorAll('span');
                 spans.forEach(s => {
                     s.classList.remove('animate-wave-bar', 'bg-rose-500');

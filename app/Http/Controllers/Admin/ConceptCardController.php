@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ConceptCard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ConceptCardController extends Controller
@@ -105,6 +106,8 @@ class ConceptCardController extends Controller
      */
     public function destroy(ConceptCard $kartu_hafalan): RedirectResponse
     {
+        // Rows cascade, but the students' audio files would stay on disk.
+        Storage::disk('public')->delete($kartu_hafalan->recordings()->pluck('audio_path')->filter()->all());
         $kartu_hafalan->recordings()->delete();
         $kartu_hafalan->delete();
 

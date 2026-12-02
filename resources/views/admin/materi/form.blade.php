@@ -28,13 +28,28 @@
                 value="{{ old('slug', $materi?->slug) }}"
                 required
                 maxlength="255"
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Huruf kecil, angka, dan tanda hubung saja, misalnya pengertian-nilai"
                 placeholder="pengertian-nilai-dan-norma-sosial"
                 class="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('slug') border-rose-300 @enderror"
             >
-            <p class="text-[11px] text-gray-400 mt-1.5">Huruf kecil, gunakan tanda hubung (-) sebagai pemisah.</p>
+            <p class="text-[11px] text-gray-400 mt-1.5">Bagian alamat halaman. Terisi otomatis dari judul; huruf kecil, angka, dan tanda hubung (-).</p>
             @error('slug')
                 <p class="text-xs font-medium text-rose-600 mt-1.5">{{ $message }}</p>
             @enderror
+            @unless ($materi)
+                <script>
+                    (() => {
+                        // New materi only: changing an existing slug would break links students already have.
+                        const title = document.getElementById('title');
+                        const slug = document.getElementById('slug');
+                        let auto = slug.value === '';
+                        const toSlug = (v) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                        title.addEventListener('input', () => { if (auto) slug.value = toSlug(title.value); });
+                        slug.addEventListener('input', () => { auto = slug.value === ''; });
+                    })();
+                </script>
+            @endunless
         </div>
 
         <div>
@@ -72,6 +87,11 @@
 
     <div>
         <label for="body" class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Isi Materi *</label>
+        <div role="toolbar" aria-label="Format teks isi materi" aria-controls="body" class="flex items-center gap-1.5 mb-2">
+            <button type="button" data-format="**" title="Tebal (Ctrl+B)" aria-label="Tebal" class="w-10 h-10 rounded-lg border border-gray-200 bg-white text-sm font-extrabold text-gray-700 hover:border-blue-300 hover:text-blue-600 transition-colors">B</button>
+            <button type="button" data-format="*" title="Miring (Ctrl+I)" aria-label="Miring" class="w-10 h-10 rounded-lg border border-gray-200 bg-white text-sm font-serif italic font-bold text-gray-700 hover:border-blue-300 hover:text-blue-600 transition-colors">I</button>
+            <span class="text-[11px] text-gray-400 ml-1">Blok teks lalu klik, atau tulis <code class="font-mono">**tebal**</code> / <code class="font-mono">*miring*</code></span>
+        </div>
         <textarea
             name="body"
             id="body"
@@ -80,10 +100,55 @@
             placeholder="Tulis isi materi di sini..."
             class="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('body') border-rose-300 @enderror"
         >{{ old('body', $materi?->body) }}</textarea>
-        <p class="text-[11px] text-gray-400 mt-1.5">Pisahkan paragraf dengan baris kosong.</p>
+        <p class="text-[11px] text-gray-400 mt-1.5">Pisahkan paragraf dengan baris kosong. Untuk daftar, tulis tiap butir di baris baru dengan awalan <code class="font-mono">1.</code>, <code class="font-mono">a.</code>, atau <code class="font-mono">-</code>; tampilannya otomatis dirapikan.</p>
         @error('body')
             <p class="text-xs font-medium text-rose-600 mt-1.5">{{ $message }}</p>
         @enderror
+        <script>
+            (() => {
+                const body = document.getElementById('body');
+
+                // Wrap the selection in a Markdown marker, or unwrap it when it is already wrapped.
+                const toggle = (marker) => {
+                    const { selectionStart: start, selectionEnd: end, value } = body;
+                    const len = marker.length;
+                    const before = value.slice(start - len, start);
+                    const after = value.slice(end, end + len);
+                    // "*" must not match one star of a "**" bold marker.
+                    const wrapped = before === marker && after === marker
+                        && (len === 2 || (value[start - 2] !== '*' && value[end + 1] !== '*'));
+
+                    body.focus();
+                    if (wrapped) {
+                        body.setSelectionRange(start - len, end + len);
+                        insert(value.slice(start, end));
+                        body.setSelectionRange(start - len, end - len);
+                        return;
+                    }
+                    const text = value.slice(start, end) || (len === 2 ? 'teks tebal' : 'teks miring');
+                    insert(marker + text + marker);
+                    body.setSelectionRange(start + len, start + len + text.length);
+                };
+
+                // execCommand keeps the browser's undo history (Ctrl+Z); setRangeText is the fallback.
+                const insert = (text) => {
+                    if (!document.execCommand('insertText', false, text)) {
+                        body.setRangeText(text);
+                        body.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                };
+
+                document.querySelectorAll('[data-format]').forEach((btn) => btn.addEventListener('click', () => toggle(btn.dataset.format)));
+                body.addEventListener('keydown', (e) => {
+                    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+                    const key = e.key.toLowerCase();
+                    if (key === 'b' || key === 'i') {
+                        e.preventDefault();
+                        toggle(key === 'b' ? '**' : '*');
+                    }
+                });
+            })();
+        </script>
     </div>
 
     <div>

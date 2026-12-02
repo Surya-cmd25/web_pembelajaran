@@ -1,4 +1,4 @@
-<x-admin-layout title="Hasil Soal Pilihan Ganda" active="soal">
+<x-admin-layout title="Hasil Soal" active="soal">
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -20,8 +20,8 @@
                     <thead>
                         <tr class="bg-gray-50/80 border-b border-gray-200/80 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">
                             <th class="px-5 py-3.5">Siswa</th>
-                            <th class="px-5 py-3.5 text-center">Benar</th>
-                            <th class="px-5 py-3.5 text-center">Salah</th>
+                            <th class="px-5 py-3.5 text-center">PG Benar</th>
+                            <th class="px-5 py-3.5 text-center">PG Salah</th>
                             <th class="px-5 py-3.5 text-center">Nilai</th>
                             <th class="px-5 py-3.5">Level</th>
                             <th class="px-5 py-3.5">Durasi</th>
@@ -32,8 +32,8 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse ($attempts as $attempt)
                             @php
-                                $pct = $attempt->total > 0 ? round($attempt->score / $attempt->total * 100) : 0;
-                                $tone = $pct >= 80 ? 'bg-emerald-50 text-emerald-700' : ($pct >= 60 ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700');
+                                $pct = $attempt->grade;
+                                $tone = $pct === null ? 'bg-amber-50 text-amber-700' : ($pct >= 80 ? 'bg-emerald-50 text-emerald-700' : ($pct >= 60 ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'));
                             @endphp
                             <tr class="hover:bg-gray-50/60 transition-colors">
                                 <td class="px-5 py-4">
@@ -41,13 +41,13 @@
                                     <p class="text-xs text-gray-400">{{ $attempt->user->email ?? '' }}</p>
                                 </td>
                                 <td class="px-5 py-4 text-center font-bold text-emerald-700">{{ $attempt->score }}</td>
-                                <td class="px-5 py-4 text-center font-bold text-rose-600">{{ $attempt->total - $attempt->score }}</td>
-                                <td class="px-5 py-4 text-center"><span class="inline-flex items-center justify-center min-w-10 h-8 px-2 rounded-lg {{ $tone }} text-xs font-extrabold">{{ $pct }}</span></td>
+                                <td class="px-5 py-4 text-center font-bold text-rose-600">{{ $attempt->mcqTotal() - $attempt->score }}</td>
+                                <td class="px-5 py-4 text-center"><span class="inline-flex items-center justify-center min-w-10 h-8 px-2 rounded-lg {{ $tone }} text-xs font-extrabold">{{ $pct ?? 'Perlu dinilai' }}</span></td>
                                 <td class="px-5 py-4">
                                     <x-difficulty-badge :level="$attempt->difficulty" />
                                 </td>
                                 <td class="px-5 py-4 text-gray-600">
-                                    {{ $attempt->duration_seconds !== null ? sprintf('%d:%02d', intdiv($attempt->duration_seconds, 60), $attempt->duration_seconds % 60) : '—' }}
+                                    {{ $attempt->duration_seconds !== null ? sprintf('%d:%02d', intdiv($attempt->duration_seconds, 60), $attempt->duration_seconds % 60) : '-' }}
                                 </td>
                                 <td class="px-5 py-4 text-gray-600">{{ $attempt->created_at->translatedFormat('d M Y, H:i') }}</td>
                                 <td class="px-5 py-4">

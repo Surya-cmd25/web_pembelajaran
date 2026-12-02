@@ -60,7 +60,8 @@ class MateriController extends Controller
         $request->user()->materiReads()->firstOrCreate(['materi_id' => $materi->id]);
 
         $totalMateri = Materi::published()->count();
-        $readCount = $request->user()->materiReads()->count();
+        // Only published materi count, so reads of materi the teacher later hid cannot finish the activity early.
+        $readCount = $request->user()->materiReads()->whereHas('materi', fn ($query) => $query->published())->count();
 
         if ($readCount >= $totalMateri) {
             UserActivity::complete($request->user()->id, 'materi');

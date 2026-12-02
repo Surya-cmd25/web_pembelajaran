@@ -54,7 +54,7 @@
     </section>
 
     {{-- Board --}}
-    <section id="board" class="relative bg-white rounded-3xl border border-gray-200/80 shadow-2xs p-5 sm:p-6">
+    <section id="board" class="scroll-mt-24 relative bg-white rounded-3xl border border-gray-200/80 shadow-2xs p-5 sm:p-6">
         <svg id="lineLayer" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-10" aria-hidden="true"></svg>
 
         <div id="boardLoading" class="text-center text-sm text-gray-400 py-10">Memuat ronde baru…</div>
@@ -75,7 +75,7 @@
     </section>
 
     {{-- Result summary --}}
-    <section id="resultBox" class="hidden bg-white rounded-3xl border border-gray-200/80 shadow-2xs p-6">
+    <section id="resultBox" class="scroll-mt-24 hidden bg-white rounded-3xl border border-gray-200/80 shadow-2xs p-6">
         <div class="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
             <div class="flex items-center gap-4">
                 <div id="resultRing" class="w-16 h-16 rounded-2xl flex items-center justify-center text-lg font-extrabold"></div>
@@ -244,7 +244,7 @@
                                 <div class="min-w-0 flex-1">
                                     <p class="text-sm font-semibold text-gray-900 leading-snug">${escapeHtml(pair.situation)}</p>
                                     <p class="mt-1.5">${status}</p>
-                                    ${result && !result.is_correct ? `<p class="mt-2 text-[11px] text-gray-600 bg-rose-50/60 border border-rose-100 rounded-lg p-2"><span class="font-bold text-emerald-600">Jawaban benar:</span> ${NORM_LABELS[result.correct]} — ${escapeHtml(result.explanation || '')}</p>` : ''}
+                                    ${result && !result.is_correct ? `<p class="mt-2 text-[11px] text-gray-600 bg-rose-50/60 border border-rose-100 rounded-lg p-2"><span class="font-bold text-emerald-600">Jawaban benar:</span> ${NORM_LABELS[result.correct]}: ${escapeHtml(result.explanation || '')}</p>` : ''}
                                     ${result && result.is_correct && result.explanation ? `<p class="mt-1.5 text-[11px] text-gray-500">${escapeHtml(result.explanation)}</p>` : ''}
                                 </div>
                             </div>
@@ -457,7 +457,7 @@
                         resultRing.className = `w-16 h-16 rounded-2xl flex items-center justify-center text-lg font-extrabold ${wrong === 0 ? 'bg-emerald-100 text-emerald-700' : (data.score >= 2 ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700')}`;
                         resultRing.textContent = `${data.score}/${data.total}`;
                         resultText.textContent = wrong === 0
-                            ? 'Sempurna! Semua situasi cocok dengan norma yang tepat. 🎉'
+                            ? 'Sempurna! Semua situasi cocok dengan norma yang tepat.'
                             : (data.score >= 2 ? 'Bagus! Pelajari kembali penjelasan yang merah ya.' : 'Ayo pelajari lagi materi Galeri Empat Norma lalu ulangi.');
                         resultBox.classList.remove('hidden');
                         resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

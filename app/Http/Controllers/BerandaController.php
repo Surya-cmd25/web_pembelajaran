@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Materi;
+use App\Models\PuzzleLevel;
 use App\Models\UserActivity;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,6 +38,7 @@ class BerandaController extends Controller
             'percent' => (int) round(($doneCount / $totalActivities) * 100),
             'nextFeature' => $nextFeature,
             'materiCount' => Materi::published()->count(),
+            'puzzleLevelCount' => PuzzleLevel::count(),
             'pendingRecordings' => $user->recordings()->where('status', 'menunggu')->count(),
             'latestScore' => $user->quizAttempts()->latest('created_at')->value('score'),
         ]);

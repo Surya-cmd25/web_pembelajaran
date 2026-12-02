@@ -26,7 +26,8 @@ class DashboardController extends Controller
                 ->groupBy('status')
                 ->pluck('c', 'status'),
             'avgQuiz' => round(QuizAttempt::avg('score') ?? 0, 1),
-            'avgMcq' => round(McqAttempt::avg('score') ?? 0, 1),
+            'avgMcq' => round(McqAttempt::avg('grade') ?? 0, 1),
+            'pendingEssays' => McqAttempt::whereNull('grade')->count(),
             'totalRecordings' => Recording::count(),
             'activeStudents' => User::where('role', 'siswa')
                 ->whereHas('activities', fn ($q) => $q->whereNotNull('completed_at'))

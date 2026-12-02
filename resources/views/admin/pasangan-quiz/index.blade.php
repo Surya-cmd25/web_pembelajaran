@@ -55,7 +55,7 @@
                                     @if ($pair->explanation)
                                         <p class="truncate" title="{{ $pair->explanation }}">{{ $pair->explanation }}</p>
                                     @else
-                                        <span class="text-xs text-gray-400 font-medium">—</span>
+                                        <span class="text-xs text-gray-400 font-medium">-</span>
                                     @endif
                                 </td>
                                 <td class="px-5 py-4 text-center">

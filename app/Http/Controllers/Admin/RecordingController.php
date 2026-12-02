@@ -24,8 +24,8 @@ class RecordingController extends Controller
 
         $recordings = Recording::with(['user:id,name,email', 'conceptCard:id,name'])
             ->latest()
-            ->when($request->filled('status'), fn ($q, $status) => $q->where('status', $status))
-            ->when($request->filled('kartu'), fn ($q, $cardId) => $q->where('concept_card_id', $cardId))
+            ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
+            ->when($request->query('kartu'), fn ($q, $cardId) => $q->where('concept_card_id', $cardId))
             ->paginate(10)
             ->withQueryString();
 

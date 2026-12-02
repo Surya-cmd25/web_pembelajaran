@@ -1,10 +1,10 @@
-<x-admin-layout title="Kelola Soal Pilihan Ganda" active="soal">
+<x-admin-layout title="Kelola Soal" active="soal">
     <div class="space-y-6">
         <!-- Page Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-extrabold text-[#0F172A] tracking-tight">Soal Pilihan Ganda</h2>
-                <p class="text-sm text-gray-500 font-medium mt-1">Kelola soal pilihan ganda untuk evaluasi pemahaman siswa.</p>
+                <h2 class="text-2xl font-extrabold text-[#0F172A] tracking-tight">Soal Pilihan Ganda &amp; Esai</h2>
+                <p class="text-sm text-gray-500 font-medium mt-1">Kelola soal pilihan ganda dan esai untuk evaluasi pemahaman siswa.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
                 <a href="{{ route('admin.soal-pilihan-ganda.hasil') }}" class="inline-flex items-center gap-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-bold px-5 py-2.5 rounded-xl transition-all">
@@ -64,8 +64,8 @@
                         <tr class="bg-gray-50/80 border-b border-gray-200/80 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">
                             <th class="px-5 py-3.5 text-center">Urutan</th>
                             <th class="px-5 py-3.5">Soal</th>
-                            <th class="px-5 py-3.5">Kesulitan</th>
-                            <th class="px-5 py-3.5">Jawaban Benar</th>
+                            <th class="px-5 py-3.5">Tipe &amp; Level</th>
+                            <th class="px-5 py-3.5">Jawaban Benar / Kunci</th>
                             <th class="px-5 py-3.5 text-center">Status</th>
                             <th class="px-5 py-3.5 text-right">Aksi</th>
                         </tr>
@@ -76,16 +76,32 @@
                                 <td class="px-5 py-4 text-center">
                                     <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold">{{ $question->sort_order }}</span>
                                 </td>
-                                <td class="px-5 py-4 text-gray-800 font-medium max-w-[340px]">
-                                    <p class="truncate" title="{{ $question->question }}">{{ $question->question }}</p>
+                                <td class="px-5 py-4 text-gray-800 font-medium max-w-[300px]">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        @if ($question->image_path)
+                                            <img src="{{ asset('storage/'.$question->image_path) }}" alt="" class="w-9 h-9 shrink-0 rounded-lg object-cover border border-gray-200">
+                                        @endif
+                                        <p class="truncate" title="{{ $question->question }}">{{ $question->question }}</p>
+                                    </div>
                                 </td>
                                 <td class="px-5 py-4">
+                                    <div class="flex flex-col items-start gap-1.5">
+                                    <span @class([
+                                        'inline-flex items-center rounded-md px-2.5 py-1 text-xs font-bold',
+                                        'bg-violet-50 text-violet-700' => $question->isEssay(),
+                                        'bg-blue-50 text-blue-700' => ! $question->isEssay(),
+                                    ])>{{ $question->isEssay() ? 'Esai' : 'PG' }}</span>
                                     <x-difficulty-badge :level="$question->difficulty" />
+                                    </div>
                                 </td>
-                                <td class="px-5 py-4 text-gray-600 max-w-[220px]">
-                                    <p class="truncate font-semibold text-emerald-700" title="{{ $question->options[$question->correct_index] ?? '' }}">
-                                        {{ $question->options[$question->correct_index] ?? '—' }}
-                                    </p>
+                                <td class="px-5 py-4 text-gray-600 max-w-[200px]">
+                                    @if ($question->isEssay())
+                                        <p class="truncate text-gray-500" title="{{ $question->explanation }}">{{ $question->explanation ?: 'Dinilai guru' }}</p>
+                                    @else
+                                        <p class="truncate font-semibold text-emerald-700" title="{{ $question->options[$question->correct_index] ?? '' }}">
+                                            {{ $question->options[$question->correct_index] ?? '-' }}
+                                        </p>
+                                    @endif
                                 </td>
                                 <td class="px-5 py-4 text-center">
                                     @if ($question->is_active)

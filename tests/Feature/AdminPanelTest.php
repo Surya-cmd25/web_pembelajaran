@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ConceptCard;
 use App\Models\Materi;
+use App\Models\McqAttempt;
 use App\Models\McqQuestion;
 use App\Models\Norm;
 use App\Models\QuizPair;
@@ -231,5 +232,253 @@ class AdminPanelTest extends TestCase
         $this->actingAs($guru)->get(route('admin.hafalan.index'))->assertOk();
         $this->actingAs($guru)->get(route('admin.siswa.index'))->assertOk();
         $this->actingAs($guru)->get(route('admin.materi.create'))->assertOk();
+    }
+
+    public function test_guru_can_update_student_and_reset_password(): void
+    {
+        $student = User::factory()->create();
+
+        $this->actingAs($this->guru())->get(route('admin.siswa.edit', $student))->assertOk();
+
+        $this->actingAs($this->guru())->put(route('admin.siswa.update', $student), [
+            'name' => 'Nama Baru',
+            'email' => 'baru@example.com',
+            'password' => '',
+            'password_confirmation' => '',
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $oldHash = $student->fresh()->password;
+        $this->assertSame('Nama Baru', $student->fresh()->name);
+        $this->assertSame('baru@example.com', $student->fresh()->email);
+
+        $this->actingAs($this->guru())->put(route('admin.siswa.update', $student), [
+            'name' => 'Nama Baru',
+            'email' => 'baru@example.com',
+            'password' => 'rahasia-baru-123',
+            'password_confirmation' => 'rahasia-baru-123',
+        ])->assertRedirect(route('admin.siswa.index'));
+
+        $this->assertNotSame($oldHash, $student->fresh()->password);
+    }
+
+    public function test_guru_can_delete_student_with_recording_files(): void
+    {
+        Storage::fake('public');
+        $student = User::factory()->create();
+        Storage::disk('public')->put('audio/hafalan/x.webm', 'audio');
+        Recording::factory()->create(['user_id' => $student->id, 'audio_path' => 'audio/hafalan/x.webm']);
+
+        $this->actingAs($this->guru())->delete(route('admin.siswa.destroy', $student))
+            ->assertRedirect(route('admin.siswa.index'));
+
+        $this->assertModelMissing($student);
+        $this->assertSame(0, Recording::where('user_id', $student->id)->count());
+        Storage::disk('public')->assertMissing('audio/hafalan/x.webm');
+    }
+
+    public function test_student_routes_reject_guru_accounts_and_students(): void
+    {
+        $otherGuru = User::factory()->guru()->create();
+
+        $this->actingAs($this->guru())->delete(route('admin.siswa.destroy', $otherGuru))->assertNotFound();
+        $this->assertModelExists($otherGuru);
+
+        $student = User::factory()->create();
+        $this->actingAs($student)->delete(route('admin.siswa.destroy', User::factory()->create()))->assertForbidden();
+    }
+
+    public function test_guru_can_create_essay_question_without_options(): void
+    {
+        $this->actingAs($this->guru())->post(route('admin.soal-pilihan-ganda.store'), [
+            'question' => 'Jelaskan fungsi norma sosial!',
+            'type' => 'esai',
+            'difficulty' => 'sedang',
+            'explanation' => 'Mengatur perilaku.',
+            'sort_order' => 1,
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.soal-pilihan-ganda.index'));
+
+        $question = McqQuestion::firstOrFail();
+        $this->assertTrue($question->isEssay());
+        $this->assertNull($question->options);
+        $this->assertNull($question->correct_index);
+
+        $this->actingAs($this->guru())->get(route('admin.soal-pilihan-ganda.index'))->assertOk()->assertSee('Esai');
+        $this->actingAs($this->guru())->get(route('admin.soal-pilihan-ganda.edit', $question))->assertOk();
+    }
+
+    public function test_switching_question_to_essay_clears_options(): void
+    {
+        $question = McqQuestion::factory()->create();
+
+        $this->actingAs($this->guru())->put(route('admin.soal-pilihan-ganda.update', $question), [
+            'question' => 'Sekarang esai?',
+            'type' => 'esai',
+            'difficulty' => 'mudah',
+            'sort_order' => 1,
+        ])->assertRedirect();
+
+        $this->assertNull($question->fresh()->options);
+        $this->assertSame('esai', $question->fresh()->type);
+    }
+
+    public function test_guru_grades_essay_and_final_grade_is_computed(): void
+    {
+        $attempt = McqAttempt::factory()->create([
+            'score' => 1,
+            'total' => 2,
+            'grade' => null,
+            'review' => [
+                ['type' => 'pg', 'question' => 'PG?', 'options' => ['a', 'b', 'c', 'd'], 'chosen_index' => 0, 'correct_index' => 0, 'is_correct' => true],
+                ['type' => 'esai', 'question' => 'Esai?', 'answer_text' => 'Jawaban siswa', 'essay_score' => null],
+            ],
+        ]);
+
+        $this->actingAs($this->guru())->get(route('admin.soal-pilihan-ganda.hasil'))->assertOk()->assertSee('Perlu dinilai');
+        $this->actingAs($this->guru())->get(route('admin.soal-pilihan-ganda.hasil.show', $attempt))
+            ->assertOk()
+            ->assertSee('Jawaban siswa')
+            ->assertSee('name="essay_scores[1]"', false);
+
+        $this->actingAs($this->guru())->patch(route('admin.soal-pilihan-ganda.hasil.nilai', $attempt), [
+            'essay_scores' => [1 => 101],
+        ])->assertSessionHasErrors('essay_scores.1');
+
+        $this->actingAs($this->guru())->patch(route('admin.soal-pilihan-ganda.hasil.nilai', $attempt), [
+            'essay_scores' => [0 => 0, 1 => 60],
+        ])->assertRedirect();
+
+        $attempt->refresh();
+        $this->assertSame(80, $attempt->grade);
+        $this->assertTrue($attempt->review[0]['is_correct']);
+        $this->assertSame(60, $attempt->review[1]['essay_score']);
+    }
+
+    public function test_student_cannot_grade_essays(): void
+    {
+        $attempt = McqAttempt::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->patch(route('admin.soal-pilihan-ganda.hasil.nilai', $attempt), ['essay_scores' => [0 => 100]])
+            ->assertForbidden();
+    }
+
+    public function test_guru_can_upload_replace_and_remove_question_image(): void
+    {
+        Storage::fake('public');
+        $payload = [
+            'question' => 'Perhatikan gambar berikut!',
+            'type' => 'esai',
+            'difficulty' => 'sedang',
+            'sort_order' => 1,
+        ];
+
+        $this->actingAs($this->guru())->post(route('admin.soal-pilihan-ganda.store'), $payload + [
+            'image' => UploadedFile::fake()->image('soal.jpg'),
+        ])->assertRedirect(route('admin.soal-pilihan-ganda.index'));
+
+        $question = McqQuestion::firstOrFail();
+        $first = $question->image_path;
+        Storage::disk('public')->assertExists($first);
+
+        $this->actingAs($this->guru())->put(route('admin.soal-pilihan-ganda.update', $question), $payload + [
+            'image' => UploadedFile::fake()->image('baru.png'),
+        ])->assertRedirect();
+
+        $second = $question->fresh()->image_path;
+        Storage::disk('public')->assertMissing($first);
+        Storage::disk('public')->assertExists($second);
+
+        $this->actingAs($this->guru())->put(route('admin.soal-pilihan-ganda.update', $question), $payload + [
+            'remove_image' => '1',
+        ])->assertRedirect();
+
+        $this->assertNull($question->fresh()->image_path);
+        Storage::disk('public')->assertMissing($second);
+    }
+
+    public function test_question_image_must_be_a_small_picture(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->guru())->post(route('admin.soal-pilihan-ganda.store'), [
+            'question' => 'Soal?',
+            'type' => 'esai',
+            'difficulty' => 'sedang',
+            'sort_order' => 1,
+            'image' => UploadedFile::fake()->create('virus.pdf', 10, 'application/pdf'),
+        ])->assertSessionHasErrors('image');
+
+        $this->actingAs($this->guru())->post(route('admin.soal-pilihan-ganda.store'), [
+            'question' => 'Soal?',
+            'type' => 'esai',
+            'difficulty' => 'sedang',
+            'sort_order' => 1,
+            'image' => UploadedFile::fake()->image('besar.jpg')->size(4000),
+        ])->assertSessionHasErrors('image');
+    }
+
+    public function test_deleting_question_removes_its_image(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('soal/x.jpg', 'img');
+        $question = McqQuestion::factory()->create(['image_path' => 'soal/x.jpg']);
+
+        $this->actingAs($this->guru())->delete(route('admin.soal-pilihan-ganda.destroy', $question))->assertRedirect();
+
+        Storage::disk('public')->assertMissing('soal/x.jpg');
+    }
+
+    private function pendingEssayAttempt(string $answer): McqAttempt
+    {
+        return McqAttempt::factory()->create([
+            'score' => 1,
+            'total' => 2,
+            'grade' => null,
+            'review' => [
+                ['type' => 'pg', 'question' => 'PG?', 'options' => ['a', 'b', 'c', 'd'], 'chosen_index' => 0, 'correct_index' => 0, 'is_correct' => true],
+                ['type' => 'esai', 'question' => 'Jelaskan norma!', 'answer_text' => $answer, 'essay_score' => null, 'explanation' => 'Kunci uji'],
+            ],
+        ]);
+    }
+
+    public function test_essay_queue_lists_only_ungraded_attempts(): void
+    {
+        $pending = $this->pendingEssayAttempt('JAWABAN-MENUNGGU');
+        McqAttempt::factory()->create(['grade' => 80, 'review' => [['type' => 'esai', 'question' => 'Q', 'answer_text' => 'JAWABAN-SUDAH', 'essay_score' => 80]]]);
+
+        $this->actingAs($this->guru())->get(route('admin.penilaian-esai'))
+            ->assertOk()
+            ->assertSee('JAWABAN-MENUNGGU')
+            ->assertSee('Kunci uji')
+            ->assertDontSee('JAWABAN-SUDAH')
+            ->assertSee('name="essay_scores[1]"', false)
+            ->assertSee(route('admin.soal-pilihan-ganda.hasil.nilai', $pending), false);
+
+        $this->actingAs($this->guru())->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('1 pengerjaan menunggu penilaian esai');
+    }
+
+    public function test_grading_from_queue_returns_to_queue_and_clears_it(): void
+    {
+        $attempt = $this->pendingEssayAttempt('Jawaban siswa');
+
+        $this->actingAs($this->guru())
+            ->from(route('admin.penilaian-esai'))
+            ->patch(route('admin.soal-pilihan-ganda.hasil.nilai', $attempt), ['attempt_id' => $attempt->id, 'essay_scores' => [1 => 50]])
+            ->assertRedirect(route('admin.penilaian-esai'));
+
+        $this->assertSame(75, $attempt->fresh()->grade);
+
+        $this->actingAs($this->guru())->get(route('admin.penilaian-esai'))
+            ->assertOk()
+            ->assertSee('Semua esai sudah dinilai')
+            ->assertDontSee('Jawaban siswa');
+    }
+
+    public function test_student_cannot_open_essay_queue(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('admin.penilaian-esai'))->assertForbidden();
     }
 }

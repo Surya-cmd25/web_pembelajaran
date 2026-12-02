@@ -9,7 +9,7 @@
                 Ekspor Nilai Quiz (CSV)
             </a>
             <a href="{{ route('admin.ekspor.soal') }}" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 hover:border-blue-300 hover:text-blue-600 font-bold text-xs transition-colors">
-                Ekspor Nilai Soal PG (CSV)
+                Ekspor Nilai Soal (CSV)
             </a>
         </div>
     </div>
@@ -53,9 +53,10 @@
                         <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Siswa</th>
                         <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Rekaman</th>
                         <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Skor Quiz</th>
-                        <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Skor Soal PG</th>
+                        <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Nilai Soal</th>
                         <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Aktivitas</th>
                         <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400">Bergabung</th>
+                        <th class="px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-gray-400 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -86,7 +87,7 @@
                                 {{ $bestQuiz?->score ?? '-' }}
                             </td>
                             <td class="px-5 py-4 font-bold text-gray-700">
-                                {{ $bestMcq?->score ?? '-' }}
+                                {{ $bestMcq ? ($bestMcq->grade ?? 'Perlu dinilai') : '-' }}
                             </td>
                             <td class="px-5 py-4 min-w-[160px]">
                                 <div class="flex items-center gap-2">
@@ -99,10 +100,26 @@
                             <td class="px-5 py-4 text-xs text-gray-500 whitespace-nowrap">
                                 {{ $student->created_at->locale('id')->translatedFormat('d M Y') }}
                             </td>
+                            <td class="px-5 py-4">
+                                <div class="flex items-center justify-end gap-2">
+                                    <a href="{{ route('admin.siswa.edit', $student) }}" aria-label="Edit {{ $student->name }}" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:border-blue-300 hover:text-blue-600 transition-all">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                        Edit
+                                    </a>
+                                    <form method="POST" action="{{ route('admin.siswa.destroy', $student) }}" data-name="{{ $student->name }}" onsubmit="return confirm('Hapus siswa ' + this.dataset.name + '? Semua rekaman, nilai, dan progres belajarnya ikut terhapus permanen.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" aria-label="Hapus {{ $student->name }}" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500">
+                            <td colspan="7" class="px-5 py-10 text-center text-sm text-gray-500">
                                 {{ $q ? 'Tidak ada siswa yang cocok dengan pencarian "' . $q . '".' : 'Belum ada siswa terdaftar.' }}
                             </td>
                         </tr>

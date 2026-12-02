@@ -2,7 +2,7 @@
 
     <div class="text-center mb-8">
         <h1 class="text-[28px] font-extrabold text-gray-900 tracking-tight">Daftar Akun Baru</h1>
-        <p class="mt-2 text-sm text-gray-600">Mulai petualangan belajar sosiologi interaktifmu hari ini 🚀</p>
+        <p class="mt-2 text-sm text-gray-600">Mulai petualangan belajar sosiologi interaktifmu hari ini.</p>
         <p class="text-sm text-gray-500">Lengkapi data di bawah untuk membuat akun SovNorm</p>
     </div>
 

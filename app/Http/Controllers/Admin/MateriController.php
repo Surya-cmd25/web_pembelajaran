@@ -13,6 +13,19 @@ use Illuminate\View\View;
 class MateriController extends Controller
 {
     /**
+     * Slugs become the URL /materi/{slug}; a slash or space would make the page unreachable.
+     */
+    private const string SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
+
+    /**
+     * @var array<string, string>
+     */
+    private const array MESSAGES = [
+        'slug.regex' => 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (contoh: pengertian-nilai).',
+        'slug.unique' => 'Slug ini sudah dipakai materi lain.',
+    ];
+
+    /**
      * List all materi with their read counts.
      */
     public function index(): View
@@ -42,14 +55,14 @@ class MateriController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'unique:materis,slug'],
+            'slug' => ['required', 'string', 'max:255', 'regex:'.self::SLUG_PATTERN, 'unique:materis,slug'],
             'summary' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string'],
             'quote' => ['nullable', 'string', 'max:255'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'sort_order' => ['required', 'integer', 'min:1'],
             'is_published' => ['nullable', 'boolean'],
-        ]);
+        ], self::MESSAGES);
 
         $validated['is_published'] = $request->boolean('is_published');
 
@@ -86,6 +99,7 @@ class MateriController extends Controller
                 'required',
                 'string',
                 'max:255',
+                'regex:'.self::SLUG_PATTERN,
                 Rule::unique('materis', 'slug')->ignore($materi),
             ],
             'summary' => ['nullable', 'string', 'max:255'],
@@ -94,7 +108,7 @@ class MateriController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
             'sort_order' => ['required', 'integer', 'min:1'],
             'is_published' => ['nullable', 'boolean'],
-        ]);
+        ], self::MESSAGES);
 
         $validated['is_published'] = $request->boolean('is_published');
 

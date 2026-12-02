@@ -6,6 +6,8 @@ use App\Models\McqAttempt;
 use App\Models\McqQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SoalTest extends TestCase
@@ -165,14 +167,16 @@ class SoalTest extends TestCase
         $this->assertTrue($user->fresh()->hasCompleted('soal'));
     }
 
-    public function test_submit_rejects_out_of_range_index(): void
+    public function test_out_of_range_index_scores_as_unanswered(): void
     {
-        $question = McqQuestion::factory()->create();
+        $question = McqQuestion::factory()->create(['correct_index' => 0]);
         $user = User::factory()->create();
 
         $this->actingAs($user)->postJson(route('soal.submit'), [
             'answers' => [$question->id => 9],
-        ])->assertUnprocessable();
+        ])->assertOk()->assertJson(['score' => 0, 'grade' => 0]);
+
+        $this->assertNull(McqAttempt::firstOrFail()->review[0]['chosen_index']);
     }
 
     public function test_submit_rejects_unknown_question_ids(): void
@@ -230,5 +234,147 @@ class SoalTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get(route('soal.hasil', $attempt))
             ->assertNotFound();
+    }
+
+    public function test_essay_is_shown_as_textarea_and_stays_pending_until_graded(): void
+    {
+        $user = User::factory()->create();
+        $pg = McqQuestion::factory()->create(['sort_order' => 1, 'correct_index' => 0]);
+        $essay = McqQuestion::factory()->essay()->create(['sort_order' => 2, 'explanation' => 'Kunci esai']);
+
+        $this->actingAs($user)->get(route('soal.kerjakan'))
+            ->assertOk()
+            ->assertSee('name="answers['.$essay->id.']"', false)
+            ->assertDontSee('Kunci esai');
+
+        $this->actingAs($user)->postJson(route('soal.submit'), [
+            'answers' => [$pg->id => 0, $essay->id => 'Norma menjaga ketertiban.'],
+        ])->assertOk()->assertJson(['score' => 1, 'total' => 2, 'grade' => null]);
+
+        $attempt = McqAttempt::firstOrFail();
+        $this->assertTrue($attempt->isPending());
+        $this->assertSame('Norma menjaga ketertiban.', $attempt->review[1]['answer_text']);
+
+        $this->actingAs($user)->get(route('soal.hasil', $attempt))
+            ->assertOk()
+            ->assertSee('Menunggu dinilai')
+            ->assertSee('Kunci esai');
+    }
+
+    public function test_blank_essay_scores_zero_without_teacher_review(): void
+    {
+        $user = User::factory()->create();
+        $pg = McqQuestion::factory()->create(['sort_order' => 1, 'correct_index' => 0]);
+        McqQuestion::factory()->essay()->create(['sort_order' => 2]);
+
+        $this->actingAs($user)->postJson(route('soal.submit'), [
+            'answers' => [$pg->id => 0],
+        ])->assertOk()->assertJson(['grade' => 50]);
+    }
+
+    public function test_text_sent_for_multiple_choice_counts_as_unanswered(): void
+    {
+        $user = User::factory()->create();
+        $pg = McqQuestion::factory()->create();
+
+        $this->actingAs($user)->postJson(route('soal.submit'), [
+            'answers' => [$pg->id => 'jawaban teks'],
+        ])->assertOk()->assertJson(['score' => 0]);
+    }
+
+    public function test_reload_continues_the_exam_with_the_remaining_time(): void
+    {
+        $user = User::factory()->create();
+        McqQuestion::factory()->create();
+
+        $this->travelTo(now());
+        $this->actingAs($user)->get(route('soal.kerjakan'))->assertViewHas('remainingSeconds', 15 * 60);
+
+        $this->travel(5)->minutes();
+        $this->actingAs($user)->get(route('soal.kerjakan'))->assertViewHas('remainingSeconds', 10 * 60);
+
+        // Once the time is up, opening the page starts a fresh exam.
+        $this->travel(11)->minutes();
+        $this->actingAs($user)->get(route('soal.kerjakan'))->assertViewHas('remainingSeconds', 15 * 60);
+    }
+
+    public function test_question_hidden_or_switched_mid_exam_does_not_void_the_submission(): void
+    {
+        $user = User::factory()->create();
+        $pg = McqQuestion::factory()->create(['sort_order' => 1, 'correct_index' => 1]);
+        $essay = McqQuestion::factory()->essay()->create(['sort_order' => 2]);
+
+        $this->actingAs($user)->get(route('soal.kerjakan'))->assertOk();
+
+        // Teacher edits the bank while the student is working.
+        $pg->update(['is_active' => false]);
+        $essay->update(['type' => 'pg', 'options' => ['a', 'b', 'c', 'd'], 'correct_index' => 0]);
+        McqQuestion::factory()->create(['sort_order' => 3]);
+
+        $this->actingAs($user)->postJson(route('soal.submit'), [
+            'answers' => [$pg->id => 1, $essay->id => 'Jawaban esai panjang'],
+        ])->assertOk()->assertJson(['score' => 1, 'total' => 2]);
+    }
+
+    public function test_exams_of_two_levels_do_not_overwrite_each_other(): void
+    {
+        $user = User::factory()->create();
+        $easy = McqQuestion::factory()->difficulty('mudah')->create(['correct_index' => 0]);
+        $hard = McqQuestion::factory()->difficulty('sulit')->create(['correct_index' => 0]);
+
+        $this->actingAs($user)->get(route('soal.kerjakan', ['level' => 'mudah']))->assertOk();
+        $this->actingAs($user)->get(route('soal.kerjakan', ['level' => 'sulit']))->assertOk();
+
+        $this->actingAs($user)->postJson(route('soal.submit'), ['level' => 'mudah', 'answers' => [$easy->id => 0]])
+            ->assertOk()->assertJson(['score' => 1, 'total' => 1]);
+        $this->actingAs($user)->postJson(route('soal.submit'), ['level' => 'sulit', 'answers' => [$hard->id => 0]])
+            ->assertOk()->assertJson(['score' => 1, 'total' => 1]);
+    }
+
+    public function test_grade_averages_multiple_choice_and_essay_scores(): void
+    {
+        $this->assertNull(McqAttempt::gradeFor([['type' => 'pg', 'is_correct' => true], ['type' => 'esai', 'essay_score' => null]]));
+        $this->assertSame(85, McqAttempt::gradeFor([['type' => 'pg', 'is_correct' => true], ['type' => 'esai', 'essay_score' => 70]]));
+        $this->assertSame(50, McqAttempt::gradeFor([['is_correct' => true], ['is_correct' => false]]));
+        $this->assertSame(0, McqAttempt::gradeFor([]));
+    }
+
+    public function test_question_text_renders_lists_with_their_own_markers(): void
+    {
+        $html = Blade::render('<x-formatted-text :text="$text" />', [
+            'text' => "Perhatikan perilaku berikut:\n1. Antre di kasir\n2. Membuang sampah <b>sembarangan</b>\n\nBerikut alasannya:\n- disiplin\n- tertib\nManakah yang benar?",
+        ]);
+
+        $this->assertSame(1, substr_count($html, '<ol'));
+        $this->assertSame(1, substr_count($html, '<ul'));
+        $this->assertSame(4, substr_count($html, '<li'));
+        $this->assertStringContainsString('2.', $html);
+        $this->assertStringContainsString('Manakah yang benar?', $html);
+        $this->assertStringContainsString('&lt;b&gt;sembarangan&lt;/b&gt;', $html);
+    }
+
+    public function test_plain_question_text_stays_a_paragraph(): void
+    {
+        $html = Blade::render('<x-formatted-text text="Apa itu norma?" />');
+
+        $this->assertStringNotContainsString('<li', $html);
+        $this->assertStringContainsString('<p>', $html);
+    }
+
+    public function test_question_image_is_shown_while_working_and_in_review(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('soal/foto.jpg', 'img');
+        $user = User::factory()->create();
+        $question = McqQuestion::factory()->create(['image_path' => 'soal/foto.jpg', 'correct_index' => 0]);
+
+        $this->actingAs($user)->get(route('soal.kerjakan'))->assertOk()->assertSee('storage/soal/foto.jpg');
+
+        $this->actingAs($user)->postJson(route('soal.submit'), ['answers' => [$question->id => 0]])->assertOk();
+
+        $this->actingAs($user)->get(route('soal.hasil', McqAttempt::firstOrFail()))->assertOk()->assertSee('storage/soal/foto.jpg');
+
+        Storage::disk('public')->delete('soal/foto.jpg');
+        $this->actingAs($user)->get(route('soal.hasil', McqAttempt::firstOrFail()))->assertOk()->assertDontSee('storage/soal/foto.jpg');
     }
 }

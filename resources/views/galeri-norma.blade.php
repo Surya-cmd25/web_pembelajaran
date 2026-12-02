@@ -15,7 +15,7 @@
     </div>
 
     {{-- Norm cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+    <div data-reveal class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         @foreach ($norms as $index => $norm)
             @php
                 $palette = match ($norm->color) {
@@ -66,11 +66,11 @@
     </div>
 
     {{-- Detail modal --}}
-    <div id="normModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div id="normModal" role="dialog" aria-modal="true" aria-labelledby="normModalTitle" data-motion-pop="#normModalPanel" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
         <div id="normModalBackdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
-        <div id="normModalPanel" class="relative w-full max-w-lg bg-white rounded-3xl border border-gray-200 shadow-2xl overflow-hidden transform transition-all max-h-[90vh] overflow-y-auto">
+        <div id="normModalPanel" class="relative w-full max-w-lg bg-white rounded-3xl border border-gray-200 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
             <div id="normModalHeader" class="p-6 pb-4 relative">
-                <button id="normModalClose" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-white flex items-center justify-center transition-colors">
+                <button id="normModalClose" type="button" aria-label="Tutup detail norma" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/90 border border-gray-200 text-gray-500 hover:text-gray-800 hover:bg-white flex items-center justify-center transition-colors">
                     <svg class="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
                 <span id="normModalEmoji" class="block"></span>
@@ -108,13 +108,14 @@
                 };
 
                 const modal = document.getElementById('normModal');
-                const panel = document.getElementById('normModalPanel');
                 const header = document.getElementById('normModalHeader');
                 const title = document.getElementById('normModalTitle');
                 const desc = document.getElementById('normModalDesc');
                 const emoji = document.getElementById('normModalEmoji');
                 const examples = document.getElementById('normModalExamples');
                 const sanctions = document.getElementById('normModalSanctions');
+
+                let lastCard = null;
 
                 const fillList = (element, items) => {
                     element.innerHTML = '';
@@ -139,18 +140,19 @@
                     fillList(sanctions, norm.sanctions);
                     modal.classList.remove('hidden');
                     document.body.classList.add('overflow-hidden');
-                    panel.classList.add('scale-95', 'opacity-0');
-                    requestAnimationFrame(() => panel.classList.remove('scale-95', 'opacity-0'));
+                    document.getElementById('normModalClose').focus();
                 };
 
                 const closeModal = () => {
                     modal.classList.add('hidden');
                     document.body.classList.remove('overflow-hidden');
+                    lastCard?.focus();
                 };
 
                 document.querySelectorAll('.norm-card').forEach((card) => {
                     card.addEventListener('click', () => {
                         const norm = norms[parseInt(card.dataset.normIndex, 10)];
+                        lastCard = card;
                         if (norm) openModal(norm, card);
                     });
                 });

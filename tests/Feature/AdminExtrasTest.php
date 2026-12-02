@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\AppSetting;
+use App\Models\ConceptCard;
 use App\Models\Materi;
 use App\Models\McqAttempt;
 use App\Models\McqQuestion;
 use App\Models\Norm;
 use App\Models\PuzzleLevel;
+use App\Models\Recording;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -166,5 +169,88 @@ class AdminExtrasTest extends TestCase
             ->assertSee('storage/illustrations/contoh.png', false);
 
         $this->assertNotNull($norm);
+    }
+
+    public function test_hafalan_review_filters_by_status_and_card(): void
+    {
+        $guru = User::factory()->guru()->create();
+        [$cardA, $cardB] = ConceptCard::factory()->count(2)->create();
+        Recording::factory()->create(['concept_card_id' => $cardA->id, 'status' => 'menunggu', 'feedback' => 'REKAMAN-A-MENUNGGU']);
+        Recording::factory()->create(['concept_card_id' => $cardB->id, 'status' => 'diterima', 'feedback' => 'REKAMAN-B-DITERIMA']);
+
+        $this->actingAs($guru)->get(route('admin.hafalan.index', ['status' => 'diterima']))
+            ->assertOk()->assertSee('REKAMAN-B-DITERIMA')->assertDontSee('REKAMAN-A-MENUNGGU');
+
+        $this->actingAs($guru)->get(route('admin.hafalan.index', ['kartu' => $cardA->id]))
+            ->assertOk()->assertSee('REKAMAN-A-MENUNGGU')->assertDontSee('REKAMAN-B-DITERIMA');
+    }
+
+    public function test_deleting_concept_card_removes_recording_files(): void
+    {
+        Storage::fake('public');
+        $card = ConceptCard::factory()->create();
+        Storage::disk('public')->put('audio/hafalan/a.webm', 'x');
+        Recording::factory()->create(['concept_card_id' => $card->id, 'audio_path' => 'audio/hafalan/a.webm']);
+
+        $this->actingAs(User::factory()->guru()->create())
+            ->delete(route('admin.kartu-hafalan.destroy', $card))->assertRedirect();
+
+        Storage::disk('public')->assertMissing('audio/hafalan/a.webm');
+        $this->assertSame(0, Recording::count());
+    }
+
+    public function test_recording_is_accepted_even_when_teacher_mail_fails(): void
+    {
+        Storage::fake('public');
+        User::factory()->guru()->create();
+        Notification::shouldReceive('send')->andThrow(new \RuntimeException('SMTP down'));
+        $card = ConceptCard::factory()->create();
+
+        $this->actingAs(User::factory()->create())->post(route('setor-hafalan.store'), [
+            'concept_card_id' => $card->id,
+            'audio' => UploadedFile::fake()->create('rekaman.webm', 20, 'audio/webm'),
+            'duration' => 5,
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->assertSame(1, Recording::count());
+    }
+
+    public function test_materi_slug_must_be_url_safe(): void
+    {
+        $this->actingAs(User::factory()->guru()->create())->post(route('admin.materi.store'), [
+            'title' => 'Materi',
+            'slug' => 'nilai/norma sosial',
+            'body' => 'Isi',
+            'sort_order' => 1,
+        ])->assertSessionHasErrors('slug');
+
+        $this->assertSame(0, Materi::count());
+    }
+
+    public function test_reading_unpublished_materi_does_not_complete_the_activity(): void
+    {
+        $user = User::factory()->create();
+        [$a, $b] = Materi::factory()->count(2)->create(['is_published' => true]);
+        $hidden = Materi::factory()->create(['is_published' => true]);
+
+        $this->actingAs($user)->post(route('materi.markRead', $hidden->slug));
+        $hidden->update(['is_published' => false]);
+        $this->actingAs($user)->post(route('materi.markRead', $a->slug));
+
+        $this->assertDatabaseMissing('user_activities', ['user_id' => $user->id, 'feature_key' => 'materi']);
+
+        $this->actingAs($user)->post(route('materi.markRead', $b->slug));
+        $this->assertDatabaseHas('user_activities', ['user_id' => $user->id, 'feature_key' => 'materi']);
+    }
+
+    public function test_student_sees_teacher_feedback_on_recording(): void
+    {
+        $student = User::factory()->create();
+        Recording::factory()->create(['user_id' => $student->id, 'status' => 'perlu_percobaan', 'feedback' => 'Ulangi bagian sanksi ya.']);
+
+        $this->actingAs($student)->get(route('setor-hafalan'))
+            ->assertOk()
+            ->assertSee('Umpan balik guru')
+            ->assertSee('Ulangi bagian sanksi ya.');
     }
 }

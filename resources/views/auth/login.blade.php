@@ -2,7 +2,7 @@
 
     <div class="text-center mb-8">
         <h1 class="text-[28px] font-extrabold text-gray-900 tracking-tight">Selamat Datang</h1>
-        <p class="mt-2 text-sm text-gray-600">Senang bertemu denganmu lagi 👋</p>
+        <p class="mt-2 text-sm text-gray-600">Senang bertemu denganmu lagi</p>
         <p class="text-sm text-gray-500">Masuk ke akun belajarmu di bawah ini</p>
     </div>
 

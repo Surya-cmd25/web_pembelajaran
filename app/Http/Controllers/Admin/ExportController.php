@@ -58,7 +58,9 @@ class ExportController extends Controller
                             : 'Semua level';
                     }
 
-                    $row[] = $attempt->total > 0 ? round($attempt->score / $attempt->total * 100) : 0;
+                    $row[] = $attempt instanceof McqAttempt
+                        ? ($attempt->grade ?? 'Menunggu nilai esai')
+                        : ($attempt->total > 0 ? round($attempt->score / $attempt->total * 100) : 0);
                     $row[] = $attempt->created_at->format('Y-m-d H:i');
 
                     fputcsv($out, $row);

@@ -1,9 +1,9 @@
 <x-dashboard-layout title="Mengerjakan Soal" active="soal">
-    <div class="sticky top-0 z-30 -mx-1 px-1 pt-1 pb-2">
+    <div class="sticky top-20 z-20 -mx-1 px-1 pt-1 pb-2">
         <div class="bg-white/95 backdrop-blur rounded-2xl border border-gray-200/80 shadow-sm px-4 py-3 flex items-center justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <p class="text-sm font-extrabold text-gray-900">Soal Pilihan Ganda</p>
+                    <p class="text-sm font-extrabold text-gray-900">Soal</p>
                     <x-difficulty-badge :level="$level" />
                 </div>
                 <p id="answeredHint" class="text-[11px] font-semibold text-gray-400">0 dari {{ $questions->count() }} soal terjawab</p>
@@ -26,12 +26,20 @@
                 <div class="flex items-start gap-3.5">
                     <span class="w-8 h-8 rounded-xl bg-slate-900 text-white text-sm font-extrabold flex items-center justify-center shrink-0">{{ $index + 1 }}</span>
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm sm:text-[15px] font-semibold text-gray-900 leading-relaxed">{{ $item['question'] }}</p>
+                        @if ($item['type'] === 'esai')
+                            <span class="inline-block mb-1.5 px-2 py-0.5 rounded-md bg-violet-50 text-violet-700 text-[10px] font-extrabold uppercase tracking-wider">Esai</span>
+                        @endif
+                        <x-formatted-text id="q{{ $item['id'] }}" :text="$item['question']" class="text-sm sm:text-[15px] font-semibold text-gray-900 leading-relaxed" />
+                        <x-soal-image :path="$item['image_path'] ?? null" :number="$index + 1" />
+                        @if ($item['type'] === 'esai')
+                            <textarea name="answers[{{ $item['id'] }}]" rows="5" maxlength="5000" aria-labelledby="q{{ $item['id'] }}" placeholder="Tulis jawabanmu di sini…"
+                                class="mt-4 w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 placeholder-gray-400 leading-relaxed focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition"></textarea>
+                        @endif
                         <div class="mt-4 space-y-2.5">
                             @foreach ($item['options'] as $optionIndex => $option)
                                 <label class="flex items-start gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 cursor-pointer transition-all hover:border-blue-300 hover:bg-blue-50/40 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
                                     <input type="radio" name="answers[{{ $item['id'] }}]" value="{{ $optionIndex }}" class="mt-0.5 w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 shrink-0">
-                                    <span class="text-sm text-gray-700 leading-snug"><span class="font-bold text-gray-500 mr-1.5">{{ chr(65 + $optionIndex) }}.</span>{{ $option }}</span>
+                                    <span class="min-w-0 break-words text-sm text-gray-700 leading-snug"><span class="font-bold text-gray-500 mr-1.5">{{ chr(65 + $optionIndex) }}.</span>{{ $option }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -57,18 +65,46 @@
                 const answeredHint = document.getElementById('answeredHint');
                 const countdown = document.getElementById('countdown');
                 const total = {{ $questions->count() }};
-                let remaining = {{ $durationMinutes * 60 }};
+                // Server-side clock: a reload continues the same exam with the time that is left.
+                let remaining = {{ $remainingSeconds }};
+                // Draft of the answers on this device, so a reload, crash or expired login does not wipe typed essays.
+                const draftKey = 'soal-draft:{{ auth()->id() }}:{{ $level ?? 'semua' }}';
                 let submitting = false;
                 let timer = null;
 
-                const answered = () => new Set([...form.querySelectorAll('input[type=radio]:checked')].map((i) => i.name)).size;
+                const answered = () => new Set([
+                    ...[...form.querySelectorAll('input[type=radio]:checked')].map((i) => i.name),
+                    ...[...form.querySelectorAll('textarea')].filter((t) => t.value.trim() !== '').map((t) => t.name),
+                ]).size;
                 const pad = (n) => String(n).padStart(2, '0');
                 const renderTime = () => {
                     countdown.textContent = `${pad(Math.floor(remaining / 60))}:${pad(remaining % 60)}`;
                     countdown.classList.toggle('text-rose-300', remaining <= 60);
                 };
 
-                form.addEventListener('change', () => { answeredHint.textContent = `${answered()} dari ${total} soal terjawab`; });
+                const updateHint = () => { answeredHint.textContent = `${answered()} dari ${total} soal terjawab`; };
+
+                const saveDraft = () => {
+                    const data = {};
+                    form.querySelectorAll('input[type=radio]:checked, textarea').forEach((el) => { if (el.value.trim() !== '') data[el.name] = el.value; });
+                    try { localStorage.setItem(draftKey, JSON.stringify(data)); } catch (e) { /* storage full or disabled: answers stay in the page */ }
+                };
+                const restoreDraft = () => {
+                    let data = {};
+                    try { data = JSON.parse(localStorage.getItem(draftKey) || '{}'); } catch (e) { return; }
+                    Object.entries(data).forEach(([name, value]) => {
+                        const radio = form.querySelector(`input[type=radio][name="${CSS.escape(name)}"][value="${CSS.escape(value)}"]`);
+                        const area = form.querySelector(`textarea[name="${CSS.escape(name)}"]`);
+                        if (radio) radio.checked = true;
+                        else if (area) area.value = value;
+                    });
+                };
+
+                form.addEventListener('change', () => { updateHint(); saveDraft(); });
+                form.addEventListener('input', () => { updateHint(); saveDraft(); });
+                window.addEventListener('beforeunload', (e) => {
+                    if (!submitting && answered() > 0) { e.preventDefault(); e.returnValue = ''; }
+                });
 
                 const submit = async (auto = false) => {
                     if (submitting) return;
@@ -84,8 +120,12 @@
                         const fd = new FormData(form);
                         fd.append('_token', '{{ csrf_token() }}');
                         const res = await fetch('{{ route('soal.submit') }}', { method: 'POST', headers: { 'Accept': 'application/json' }, body: fd });
-                        const data = await res.json();
-                        if (!res.ok) throw new Error(data.message || 'Gagal mengirim jawaban.');
+                        const data = await res.json().catch(() => ({}));
+                        if (res.status === 419 || res.status === 401) {
+                            throw new Error('Sesi login sudah habis. Jawabanmu tersimpan di perangkat ini: masuk lagi, lalu buka level soal ini untuk mengirimnya.');
+                        }
+                        if (!res.ok) throw new Error(data.message || 'Gagal mengirim jawaban. Periksa koneksi lalu coba lagi.');
+                        localStorage.removeItem(draftKey);
                         window.location.href = data.redirect;
                     } catch (err) {
                         submitting = false;
@@ -98,6 +138,8 @@
 
                 form.addEventListener('submit', (e) => { e.preventDefault(); submit(false); });
 
+                restoreDraft();
+                updateHint();
                 renderTime();
                 timer = setInterval(() => {
                     remaining -= 1;

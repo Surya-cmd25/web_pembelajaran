@@ -19,6 +19,7 @@ class McqQuestionFactory extends Factory
     {
         return [
             'question' => ucfirst(fake()->sentence(18)).'?',
+            'type' => 'pg',
             'difficulty' => McqQuestion::DEFAULT_DIFFICULTY,
             'options' => fake()->sentences(4),
             'correct_index' => 0,
@@ -45,6 +46,18 @@ class McqQuestionFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'difficulty' => $level,
+        ]);
+    }
+
+    /**
+     * Make the question an essay that the teacher grades.
+     */
+    public function essay(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => 'esai',
+            'options' => null,
+            'correct_index' => null,
         ]);
     }
 }

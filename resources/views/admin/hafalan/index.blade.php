@@ -69,7 +69,7 @@
                                 </span>
                             </div>
                             <p class="text-xs text-gray-500 mt-1">
-                                {{ $recording->user->email ?? '-' }} · {{ $recording->conceptCard->name ?? '—' }}
+                                {{ $recording->user->email ?? '-' }} · {{ $recording->conceptCard->name ?? '-' }}
                             </p>
                         </div>
                         <div class="text-xs text-gray-500 sm:text-right shrink-0">

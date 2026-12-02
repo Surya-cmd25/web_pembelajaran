@@ -1,3 +1,5 @@
+import { initMotion } from './motion';
+
 document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
@@ -9,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebar.classList.toggle('-translate-x-full', !open);
         overlay.classList.toggle('hidden', !open);
         document.body.classList.toggle('overflow-hidden', open);
+        openBtn?.setAttribute('aria-expanded', String(open));
+        if (!open && sidebar.contains(document.activeElement)) openBtn?.focus();
     };
 
     if (openBtn) openBtn.addEventListener('click', () => toggleSidebar(true));
@@ -17,23 +21,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const userMenuBtn = document.getElementById('userMenuBtn');
     const userMenu = document.getElementById('userMenu');
+    const setUserMenu = (open) => {
+        userMenu.classList.toggle('hidden', !open);
+        userMenuBtn.setAttribute('aria-expanded', String(open));
+    };
     if (userMenuBtn && userMenu) {
         userMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            userMenu.classList.toggle('hidden');
+            setUserMenu(userMenu.classList.contains('hidden'));
         });
         userMenu.addEventListener('click', (e) => e.stopPropagation());
-        document.addEventListener('click', () => userMenu.classList.add('hidden'));
+        document.addEventListener('click', () => setUserMenu(false));
     }
 
-    const notifBellBtn = document.getElementById('notifBellBtn');
-    const notifMenu = document.getElementById('notifMenu');
-    if (notifBellBtn && notifMenu) {
-        notifBellBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            notifMenu.classList.toggle('hidden');
-        });
-        notifMenu.addEventListener('click', (e) => e.stopPropagation());
-        document.addEventListener('click', () => notifMenu.classList.add('hidden'));
-    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (userMenu && !userMenu.classList.contains('hidden')) {
+            setUserMenu(false);
+            userMenuBtn.focus();
+        }
+        if (sidebar && overlay && !overlay.classList.contains('hidden')) toggleSidebar(false);
+    });
+
+    initMotion();
 });

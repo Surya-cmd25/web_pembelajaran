@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
+use Throwable;
 
 class SetorHafalanController extends Controller
 {
@@ -57,7 +58,12 @@ class SetorHafalanController extends Controller
         UserActivity::complete($request->user()->id, 'hafalan');
 
         $recording->load('user', 'conceptCard');
-        Notification::send(User::where('role', 'guru')->get(), new RecordingSubmitted($recording));
+        // The recording is already saved; a mail outage must not make the student think it failed and resubmit.
+        try {
+            Notification::send(User::where('role', 'guru')->get(), new RecordingSubmitted($recording));
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'message' => 'Rekaman berhasil dikirim. Guru akan segera meninjau penjelasanmu.',

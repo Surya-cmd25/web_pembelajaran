@@ -140,14 +140,19 @@
                         default => 'bg-amber-50 text-amber-700',
                     };
                 @endphp
-                <div class="flex items-center justify-between gap-3 py-2.5 border-b border-gray-100 last:border-0">
-                    <div>
-                        <p class="text-sm font-bold text-gray-900">{{ $recording->conceptCard->name ?? '—' }}</p>
-                        <p class="text-[11px] text-gray-400">{{ $recording->created_at->translatedFormat('d F Y') }}</p>
+                <div class="py-2.5 border-b border-gray-100 last:border-0">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-gray-900">{{ $recording->conceptCard->name ?? '-' }}</p>
+                            <p class="text-[11px] text-gray-400">{{ $recording->created_at->translatedFormat('d F Y') }}</p>
+                        </div>
+                        <span class="shrink-0 px-2 py-0.5 rounded-md {{ $statusClass }} text-[10px] font-extrabold uppercase tracking-wider">
+                            {{ $recording->statusLabel() }}
+                        </span>
                     </div>
-                    <span class="px-2 py-0.5 rounded-md {{ $statusClass }} text-[10px] font-extrabold uppercase tracking-wider">
-                        {{ $recording->statusLabel() }}
-                    </span>
+                    @if (filled($recording->feedback))
+                        <p class="mt-2 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-xs text-gray-600 leading-relaxed whitespace-pre-line break-words"><span class="font-bold text-gray-800">Umpan balik guru:</span> {{ $recording->feedback }}</p>
+                    @endif
                 </div>
             @empty
                 <p id="recordingEmpty" class="text-xs text-gray-400 py-2">

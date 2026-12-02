@@ -10,6 +10,31 @@
     --color-sov-blue-dark: #1d4ed8;
     --color-sov-navy: #0f172a;
     --color-sov-bg: #f8fafc;
+    /* gray-400 is used for secondary text across the app; Tailwind's default (#9ca3af) is 2.5:1 on white, this is 4.8:1 */
+    --color-gray-400: #6b7280;
+}
+
+@layer base {
+    a[href],
+    button:not(:disabled),
+    summary,
+    select,
+    label[for],
+    [role='button'],
+    [role='tab'] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    /* Many controls use focus:outline-none; keep a visible ring for keyboard users regardless */
+    :focus-visible {
+        outline: 2px solid var(--color-sov-blue) !important;
+        outline-offset: 2px;
+    }
 }
 
 /* Custom 3D flip card utilities */
@@ -152,7 +177,9 @@ input::-ms-clear {
     .title-enter,
     .intro .app-header,
     .intro .sidebar-brand,
-    .intro .app-nav > * {
+    .intro .app-nav > *,
+    .animate-wave-bar,
+    .animate-pulse {
         animation: none;
     }
 
